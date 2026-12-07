@@ -1,0 +1,83 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getSessionUser } from "@/lib/auth";
+import { getSystemConfig } from "@/lib/config";
+import { prisma } from "@/lib/prisma";
+import { fetchUpstreamBalance } from "@/lib/sastasms";
+
+export async function GET(request: NextRequest) {
+  const user = await getSessionUser();
+  if (!user || user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const checkBalance = request.nextUrl.searchParams.get("checkBalance") === "1";
+
+  const [cfg, deposits, users, giftCodes, orderAgg] = await Promise.all([
+    getSystemConfig(),
+    prisma.depositRequest.findMany({
+      include: { user: { select: { name: true, email: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    }),
+    prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        balance: true,
+        createdAt: true,
+        _count: { select: { orders: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    }),
+    prisma.giftCode.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
+    prisma.order.aggregate({
+      _count: { id: true },
+      _sum: { sellPrice: true, upstreamPrice: true },
+      where: { refunded: false },
+    }),
+  ]);
+
+  let upstreamBalance: { ok: boolean; balance?: number; error?: string } | null = null;
+  if (checkBalance) {
+    const res = await fetchUpstreamBalance();
+    upstreamBalance = res.ok
+      ? { ok: true, balance: res.data.balance }
+      : { ok: false, error: res.message };
+  }
+
+  return NextResponse.json({
+    config: {
+      siteName: cfg.siteName,
+      upstreamApiUrl: cfg.upstreamApiUrl,
+      hasUpstreamApiKey: Boolean(cfg.effectiveUpstreamApiKey),
+      upstreamApiKeyMasked: cfg.effectiveUpstreamApiKey
+        ? `${cfg.effectiveUpstreamApiKey.slice(0, 6)}••••${cfg.effectiveUpstreamApiKey.slice(-4)}`
+        : "",
+      markupPercent: cfg.markupPercent,
+      minMarkupInr: cfg.minMarkupInr,
+      affiliatePercent: cfg.affiliatePercent,
+      upiId: cfg.upiId,
+      upiNote: cfg.upiNote,
+      cryptoAddress: cfg.cryptoAddress,
+      cryptoFeePercent: cfg.cryptoFeePercent,
+      supportTelegram: cfg.supportTelegram,
+      supportWhatsapp: cfg.supportWhatsapp,
+      supportEmail: cfg.supportEmail,
+      serviceNoticesJson: cfg.serviceNoticesJson,
+    },
+    upstreamBalance,
+    stats: {
+      totalUsers: users.length,
+      pendingDeposits: deposits.filter((d) => d.status === "PENDING").length,
+      paidOrders: orderAgg._count.id,
+      grossRevenue: Math.round((orderAgg._sum.sellPrice ?? 0) * 100) / 100,
+      upstreamCost: Math.round((orderAgg._sum.upstreamPrice ?? 0) * 100) / 100,
+    },
+    deposits,
+    users,
+    giftCodes,
+  });
+}

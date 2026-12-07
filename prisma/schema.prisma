@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  name               String
+  email              String    @unique
+  passwordHash       String
+  role               String    @default("USER") // USER | ADMIN
+  telegramUsername   String?
+  balance            Float     @default(0)
+  currency           String    @default("INR")
+  apiKey             String    @unique
+  referralCode       String    @unique
+  referredById       String?
+  referredBy         User?     @relation("UserReferrals", fields: [referredById], references: [id])
+  referrals          User[]    @relation("UserReferrals")
+  soundOnCode        Boolean   @default(true)
+  soundOnNumber      Boolean   @default(true)
+  emailNotifications Boolean   @default(false)
+  webhookUrl         String?
+  webhookEnabled     Boolean   @default(false)
+  webhookSecret      String?
+  webhookFailCount   Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  orders             Order[]
+  transactions       Transaction[]
+  depositRequests    DepositRequest[]
+  giftRedemptions    GiftRedemption[]
+  commissionsEarned  Commission[]      @relation("CommissionReferrer")
+  commissionsGenerated Commission[]    @relation("CommissionReferee")
+  webhookDeliveries  WebhookDelivery[]
+}
+
+model Order {
+  id                   Int       @id @default(autoincrement())
+  userId               String
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  upstreamActivationId String?
+  upstreamOrderId      String?
+  serviceCode          String
+  serviceName          String
+  countryCode          String
+  countryName          String
+  phoneNumber          String?
+  providerId           Int?
+  operatorId           String?
+  upstreamPrice        Float     @default(0)
+  sellPrice            Float
+  currency             String    @default("INR")
+  multiSms             Boolean   @default(false)
+  status               String    @default("pending") // pending | active | waiting_next | completed | cancelled | expired | failed
+  otpCode              String?
+  smsText              String?
+  allSmsJson           String    @default("[]")
+  cancelLockSeconds    Int       @default(60)
+  refunded             Boolean   @default(false)
+  commissionPaid       Boolean   @default(false)
+  expiresAt            DateTime?
+  completedAt          DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([upstreamActivationId])
+  @@index([status])
+}
+
+model Transaction {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          String   // DEPOSIT | SPEND | REFUND | COMMISSION | BONUS | ADMIN_CREDIT
+  amount        Float    // signed or magnitude depending on type; we store positive magnitude + signed display
+  balanceBefore Float
+  balanceAfter  Float
+  description   String
+  referenceId   String?
+  createdAt     DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model DepositRequest {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  method        String    // UPI | CRYPTO
+  amount        Float
+  feeAmount     Float     @default(0)
+  referenceCode String
+  status        String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  adminNote     String?
+  reviewedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
+model GiftCode {
+  id         String           @id @default(cuid())
+  code       String           @unique
+  amount     Float
+  maxUses    Int              @default(100)
+  usedCount  Int              @default(0)
+  active     Boolean          @default(true)
+  expiresAt  DateTime?
+  createdAt  DateTime         @default(now())
+
+  redemptions GiftRedemption[]
+}
+
+model GiftRedemption {
+  id         String   @id @default(cuid())
+  giftCodeId String
+  giftCode   GiftCode @relation(fields: [giftCodeId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([giftCodeId, userId])
+}
+
+model Commission {
+  id               String   @id @default(cuid())
+  referrerId       String
+  referrer         User     @relation("CommissionReferrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  refereeId        String
+  referee          User     @relation("CommissionReferee", fields: [refereeId], references: [id], onDelete: Cascade)
+  orderId          Int      @unique
+  serviceCode      String
+  orderAmount      Float
+  ratePercent      Float    @default(5)
+  commissionAmount Float
+  createdAt        DateTime @default(now())
+
+  @@index([referrerId, createdAt])
+}
+
+model WebhookDelivery {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event        String
+  payloadJson  String
+  statusCode   Int?
+  success      Boolean
+  errorMessage String?
+  durationMs   Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model SystemConfig {
+  id                 Int      @id @default(1)
+  siteName           String   @default("RISX-SMS")
+  upstreamApiUrl     String   @default("https://sastasms.pro/stubs/handler_api.php")
+  upstreamApiKey     String   @default("")
+  markupPercent      Float    @default(20)
+  minMarkupInr       Float    @default(0)
+  affiliatePercent   Float    @default(5)
+  upiId              String   @default("risxsms@upi")
+  upiNote            String   @default("Pay via any UPI app and submit your 12-digit UTR number.")
+  cryptoAddress      String   @default("TYourUSDTTRC20AddressHere")
+  cryptoFeePercent   Float    @default(3)
+  supportTelegram    String   @default("@RISXSMS_Support")
+  supportWhatsapp    String   @default("+91 9000000000")
+  supportEmail       String   @default("support@risxsms.local")
+  serviceNoticesJson String   @default("{}")
+  updatedAt          DateTime @updatedAt
+}

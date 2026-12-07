@@ -1,26 +1,121 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #0e1320;
+  --bg-alt: #0a0e15;
+  --card: #1a2232;
+  --card-2: #212a3b;
+  --card-hover: #273245;
+  --fg: #f4f7fa;
+  --muted: #8191a7;
+  --border: #303a4b;
+  --border-2: #3c485d;
+  --primary: #a073e8;
+  --primary-2: #5e4bdd;
+  --secondary: #47bef5;
+  --green: #4ade80;
+  --yellow: #facc15;
+  --red: #ef4d4d;
+  --code-bg: #0b111e;
+  --accent-text: #c4a8f0;
+  --gradient-btn: linear-gradient(135deg, #a073e8, #5e4bdd);
+  --gradient-banner: linear-gradient(135deg, #7439d6 0%, #4b31c9 50%, #3730a3 100%);
+  --shadow-card: 0 2px 12px rgba(5, 7, 12, 0.5), 0 1px 0 rgba(52, 62, 81, 0.8) inset;
+  --shadow-glow: 0 0 0 1px rgba(160, 115, 232, 0.22), 0 8px 32px rgba(160, 115, 232, 0.14);
+  --shadow-btn: 0 4px 20px rgba(160, 115, 232, 0.38);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html.light {
+  --bg: #f6f7f9;
+  --bg-alt: #edeff2;
+  --card: #ffffff;
+  --card-2: #f3f4f7;
+  --card-hover: #eaecf0;
+  --fg: #171c26;
+  --muted: #69768c;
+  --border: #dcdfe5;
+  --border-2: #c4c9d4;
+  --primary: #8850e2;
+  --primary-2: #4831d8;
+  --secondary: #0b95d5;
+  --green: #16a34a;
+  --yellow: #ca8a04;
+  --red: #eb1e1e;
+  --code-bg: #eaecf0;
+  --accent-text: #5d1fc1;
+  --gradient-btn: linear-gradient(135deg, #8850e2, #4831d8);
+  --gradient-banner: linear-gradient(135deg, #7c3aed 0%, #4f46e5 50%, #4338ca 100%);
+  --shadow-card: 0 1px 4px rgba(23, 28, 38, 0.07), 0 4px 16px rgba(23, 28, 38, 0.05), 0 0 0 1px #dcdfe5;
+  --shadow-glow: 0 0 0 1px rgba(136, 80, 226, 0.18), 0 8px 24px rgba(136, 80, 226, 0.1);
+  --shadow-btn: 0 4px 16px rgba(136, 80, 226, 0.3);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg);
+  color: var(--fg);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.risx-card {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  border-radius: 0.875rem;
+}
+
+.risx-card-2 {
+  background-color: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.risx-btn-primary {
+  background: var(--gradient-btn);
+  color: #ffffff;
+  box-shadow: var(--shadow-btn);
+  transition: transform 0.15s ease, opacity 0.15s ease, filter 0.15s ease;
+}
+
+.risx-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.risx-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.risx-banner {
+  background: var(--gradient-banner);
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-2);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
 }
