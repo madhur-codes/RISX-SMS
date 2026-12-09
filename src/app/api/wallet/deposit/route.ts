@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/auth";
 import { getSystemConfig } from "@/lib/config";
 import { round2 } from "@/lib/currency";
 import { prisma } from "@/lib/prisma";
+import { notifyAdminsNewDeposit } from "@/lib/telegram";
 
 export async function POST(request: Request) {
   const user = await getSessionUser();
@@ -46,6 +47,17 @@ export async function POST(request: Request) {
         status: "PENDING",
       },
     });
+
+    await notifyAdminsNewDeposit({
+      depositId: deposit.id,
+      method: deposit.method,
+      amount: deposit.amount,
+      feeAmount: deposit.feeAmount,
+      referenceCode: deposit.referenceCode,
+      userName: user.name,
+      userEmail: user.email,
+      userTelegramUsername: user.telegramUsername,
+    }).catch(() => {});
 
     return NextResponse.json({ deposit }, { status: 201 });
   } catch (err) {

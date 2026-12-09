@@ -42,6 +42,21 @@ export async function PATCH(request: Request) {
   if (typeof body.supportTelegram === "string") data.supportTelegram = body.supportTelegram.trim();
   if (typeof body.supportWhatsapp === "string") data.supportWhatsapp = body.supportWhatsapp.trim();
   if (typeof body.supportEmail === "string") data.supportEmail = body.supportEmail.trim();
+  if (typeof body.telegramBotToken === "string" && body.telegramBotToken.trim() !== "") {
+    data.telegramBotToken = body.telegramBotToken.trim();
+  }
+  if (body.clearTelegramBotToken === true) {
+    data.telegramBotToken = "";
+  }
+  if (typeof body.telegramBotUsername === "string") {
+    data.telegramBotUsername = body.telegramBotUsername.trim().replace(/^@/, "");
+  }
+  if (typeof body.telegramAdminIds === "string") {
+    data.telegramAdminIds = body.telegramAdminIds.trim();
+  }
+  if (typeof body.telegramWebhookSecret === "string" && body.telegramWebhookSecret.trim() !== "") {
+    data.telegramWebhookSecret = body.telegramWebhookSecret.trim();
+  }
   if (typeof body.serviceNoticesJson === "string") {
     try {
       JSON.parse(body.serviceNoticesJson);

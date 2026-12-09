@@ -13,6 +13,7 @@ import {
   Users,
   Wallet,
   ArrowLeft,
+  Send,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useToast } from "@/components/ToastProvider";
@@ -34,6 +35,11 @@ interface AdminOverview {
     supportWhatsapp: string;
     supportEmail: string;
     serviceNoticesJson: string;
+    hasTelegramBotToken: boolean;
+    telegramBotTokenMasked: string;
+    telegramBotUsername: string;
+    telegramAdminIds: string;
+    hasTelegramWebhookSecret: boolean;
   };
   upstreamBalance: { ok: boolean; balance?: number; error?: string } | null;
   stats: {
@@ -88,6 +94,10 @@ export default function AdminPage() {
   const [cryptoAddress, setCryptoAddress] = useState("");
   const [cryptoFeePercent, setCryptoFeePercent] = useState(3);
   const [serviceNoticesJson, setServiceNoticesJson] = useState("{}");
+  const [telegramBotToken, setTelegramBotToken] = useState("");
+  const [telegramBotUsername, setTelegramBotUsername] = useState("");
+  const [telegramAdminIds, setTelegramAdminIds] = useState("");
+  const [savingTelegram, setSavingTelegram] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [creditInputs, setCreditInputs] = useState<Record<string, string>>({});
@@ -106,6 +116,8 @@ export default function AdminPage() {
     setCryptoAddress(json.config.cryptoAddress);
     setCryptoFeePercent(json.config.cryptoFeePercent);
     setServiceNoticesJson(json.config.serviceNoticesJson);
+    setTelegramBotUsername(json.config.telegramBotUsername || "");
+    setTelegramAdminIds(json.config.telegramAdminIds || "");
     setLoading(false);
   }, []);
 
@@ -185,6 +197,53 @@ export default function AdminPage() {
       load(testConnection);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function saveTelegramBot(registerWebhook: boolean) {
+    setSavingTelegram(true);
+    try {
+      const res = await fetch("/api/admin/config", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(telegramBotToken.trim() ? { telegramBotToken: telegramBotToken.trim() } : {}),
+          telegramBotUsername,
+          telegramAdminIds,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Failed to save Telegram settings", "error");
+        return;
+      }
+
+      if (registerWebhook) {
+        const hookRes = await fetch("/api/admin/telegram/webhook", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...(telegramBotToken.trim() ? { telegramBotToken: telegramBotToken.trim() } : {}),
+          }),
+        });
+        const hookJson = await hookRes.json();
+        if (!hookRes.ok) {
+          showToast(hookJson.error || "Webhook registration failed", "error");
+          load(false);
+          return;
+        }
+        setTelegramBotToken("");
+        showToast(
+          `Webhook registered for @${hookJson.botUsername || "bot"}!`,
+          "success"
+        );
+      } else {
+        setTelegramBotToken("");
+        showToast("Telegram bot settings saved", "success");
+      }
+      load(false);
+    } finally {
+      setSavingTelegram(false);
     }
   }
 
@@ -501,6 +560,95 @@ export default function AdminPage() {
               style={{ borderColor: "var(--border)", backgroundColor: "var(--card-2)" }}
             >
               <RefreshCw className="w-4 h-4" /> Save & Test Upstream Balance
+            </button>
+          </div>
+        </div>
+
+        {/* Telegram Bot Configuration */}
+        <div className="risx-card p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Send className="w-5 h-5" style={{ color: "var(--primary)" }} />
+              <h2 className="text-lg font-extrabold">Telegram Bot</h2>
+            </div>
+            <span
+              className="px-2.5 py-1 rounded-full text-xs font-bold"
+              style={{
+                backgroundColor: data.config.hasTelegramBotToken
+                  ? "color-mix(in srgb, var(--green) 16%, transparent)"
+                  : "color-mix(in srgb, var(--yellow) 16%, transparent)",
+                color: data.config.hasTelegramBotToken ? "var(--green)" : "var(--yellow)",
+              }}
+            >
+              {data.config.hasTelegramBotToken
+                ? `Bot Token Set (${data.config.telegramBotTokenMasked})`
+                : "Bot Token Not Set"}
+            </span>
+          </div>
+
+          <p className="text-xs" style={{ color: "var(--muted)" }}>
+            Create a bot via @BotFather, paste the token below, add your numeric Telegram ID (send <code>/myid</code> to your bot to check), and click <b>Save &amp; Register Webhook</b> on your HTTPS Vercel domain.
+          </p>
+
+          <div className="grid sm:grid-cols-3 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
+                Bot Token (leave blank to keep current)
+              </label>
+              <input
+                type="password"
+                value={telegramBotToken}
+                onChange={(e) => setTelegramBotToken(e.target.value)}
+                placeholder="123456:ABC-DEF..."
+                className="w-full px-3.5 py-2 rounded-xl border text-sm font-mono"
+                style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
+                Bot Username (for referral links)
+              </label>
+              <input
+                type="text"
+                value={telegramBotUsername}
+                onChange={(e) => setTelegramBotUsername(e.target.value)}
+                placeholder="RISXSMSBot"
+                className="w-full px-3.5 py-2 rounded-xl border text-sm"
+                style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
+                Admin Telegram IDs (comma-separated)
+              </label>
+              <input
+                type="text"
+                value={telegramAdminIds}
+                onChange={(e) => setTelegramAdminIds(e.target.value)}
+                placeholder="123456789, 987654321"
+                className="w-full px-3.5 py-2 rounded-xl border text-sm font-mono"
+                style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              disabled={savingTelegram}
+              onClick={() => saveTelegramBot(false)}
+              className="px-5 py-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              style={{ borderColor: "var(--border)", backgroundColor: "var(--card-2)" }}
+            >
+              <Save className="w-4 h-4" /> Save Bot Settings
+            </button>
+            <button
+              disabled={savingTelegram}
+              onClick={() => saveTelegramBot(true)}
+              className="risx-btn-primary px-5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Send className="w-4 h-4" /> Save & Register Webhook
             </button>
           </div>
         </div>

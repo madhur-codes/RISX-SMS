@@ -67,6 +67,13 @@ export async function GET(request: NextRequest) {
       supportWhatsapp: cfg.supportWhatsapp,
       supportEmail: cfg.supportEmail,
       serviceNoticesJson: cfg.serviceNoticesJson,
+      hasTelegramBotToken: Boolean(cfg.effectiveTelegramBotToken),
+      telegramBotTokenMasked: cfg.effectiveTelegramBotToken
+        ? `${cfg.effectiveTelegramBotToken.slice(0, 6)}••••${cfg.effectiveTelegramBotToken.slice(-4)}`
+        : "",
+      telegramBotUsername: cfg.effectiveTelegramBotUsername,
+      telegramAdminIds: cfg.effectiveTelegramAdminIds.join(", "),
+      hasTelegramWebhookSecret: Boolean(cfg.effectiveTelegramWebhookSecret),
     },
     upstreamBalance,
     stats: {

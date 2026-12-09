@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { round2 } from "@/lib/currency";
 import { prisma } from "@/lib/prisma";
+import { notifyUserDepositResult } from "@/lib/telegram";
 
 export async function POST(
   request: Request,
@@ -40,13 +41,16 @@ export async function POST(
       return { ok: false as const, error: "Deposit request already processed", status: 409 };
     }
 
+    let newBalance: number | undefined;
+    const target = await tx.user.findUnique({
+      where: { id: dep.userId },
+      select: { balance: true, telegramId: true },
+    });
+
     if (action === "APPROVE") {
-      const target = await tx.user.findUnique({
-        where: { id: dep.userId },
-        select: { balance: true },
-      });
       const before = round2(target?.balance ?? 0);
       const after = round2(before + dep.amount);
+      newBalance = after;
       await tx.user.update({
         where: { id: dep.userId },
         data: { balance: after },
@@ -64,12 +68,29 @@ export async function POST(
       });
     }
 
-    return { ok: true as const };
+    return {
+      ok: true as const,
+      telegramId: target?.telegramId ?? null,
+      amount: dep.amount,
+      method: dep.method,
+      referenceCode: dep.referenceCode,
+      newBalance,
+    };
   });
 
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: result.status });
   }
+
+  await notifyUserDepositResult({
+    telegramId: result.telegramId,
+    approved: action === "APPROVE",
+    amount: result.amount,
+    method: result.method,
+    referenceCode: result.referenceCode,
+    newBalance: result.newBalance,
+    note: adminNote,
+  }).catch(() => {});
 
   return NextResponse.json({ ok: true });
 }

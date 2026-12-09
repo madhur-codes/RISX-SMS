@@ -15,9 +15,28 @@ export async function getSystemConfig() {
   }
 
   const effectiveKey = config.upstreamApiKey || process.env.SASTASMS_API_KEY || "";
+  const effectiveTelegramBotToken =
+    config.telegramBotToken || process.env.TELEGRAM_BOT_TOKEN || "";
+  const effectiveTelegramBotUsername = (
+    config.telegramBotUsername ||
+    process.env.TELEGRAM_BOT_USERNAME ||
+    ""
+  ).replace(/^@/, "");
+  const effectiveTelegramWebhookSecret =
+    config.telegramWebhookSecret || process.env.TELEGRAM_WEBHOOK_SECRET || "";
+  const rawAdminIds = config.telegramAdminIds || process.env.TELEGRAM_ADMIN_IDS || "";
+  const effectiveTelegramAdminIds = rawAdminIds
+    .split(/[,\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
   return {
     ...config,
     effectiveUpstreamApiKey: effectiveKey,
+    effectiveTelegramBotToken,
+    effectiveTelegramBotUsername,
+    effectiveTelegramWebhookSecret,
+    effectiveTelegramAdminIds,
   };
 }
 

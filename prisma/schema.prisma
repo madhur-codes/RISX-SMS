@@ -13,7 +13,9 @@ model User {
   email              String    @unique
   passwordHash       String
   role               String    @default("USER") // USER | ADMIN
+  telegramId         String?   @unique
   telegramUsername   String?
+  telegramState      String?
   balance            Float     @default(0)
   currency           String    @default("INR")
   apiKey             String    @unique
@@ -175,7 +177,11 @@ model SystemConfig {
   cryptoFeePercent   Float    @default(3)
   supportTelegram    String   @default("@RISXSMS_Support")
   supportWhatsapp    String   @default("+91 9000000000")
-  supportEmail       String   @default("support@risxsms.local")
-  serviceNoticesJson String   @default("{}")
-  updatedAt          DateTime @updatedAt
+  supportEmail          String   @default("support@risxsms.local")
+  serviceNoticesJson    String   @default("{}")
+  telegramBotToken      String   @default("")
+  telegramBotUsername   String   @default("")
+  telegramWebhookSecret String   @default("")
+  telegramAdminIds      String   @default("")
+  updatedAt             DateTime @updatedAt
 }
