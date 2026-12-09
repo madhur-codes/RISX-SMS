@@ -3,7 +3,18 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 
-const prisma = new PrismaClient();
+const resolvedUrl = [
+  process.env.DATABASE_URL,
+  process.env.POSTGRES_URL_NON_POOLING,
+  process.env.POSTGRES_PRISMA_URL,
+  process.env.POSTGRES_URL,
+].find(
+  (v) => typeof v === "string" && (v.startsWith("postgresql://") || v.startsWith("postgres://"))
+);
+
+const prisma = new PrismaClient(
+  resolvedUrl ? { datasources: { db: { url: resolvedUrl } } } : undefined
+);
 
 async function main() {
   const adminEmail = "admin@risxsms.pro";
