@@ -138,10 +138,11 @@ model Commission {
   referrer         User     @relation("CommissionReferrer", fields: [referrerId], references: [id], onDelete: Cascade)
   refereeId        String
   referee          User     @relation("CommissionReferee", fields: [refereeId], references: [id], onDelete: Cascade)
-  orderId          Int      @unique
+  orderId          Int?     @unique
+  depositId        String?  @unique
   serviceCode      String
   orderAmount      Float
-  ratePercent      Float    @default(5)
+  ratePercent      Float    @default(20)
   commissionAmount Float
   createdAt        DateTime @default(now())
 
@@ -170,7 +171,7 @@ model SystemConfig {
   upstreamApiKey     String   @default("")
   markupPercent      Float    @default(20)
   minMarkupInr       Float    @default(0)
-  affiliatePercent   Float    @default(5)
+  affiliatePercent   Float    @default(20)
   upiId              String   @default("risxsms@upi")
   upiNote            String   @default("Pay via any UPI app and submit your 12-digit UTR number.")
   cryptoAddress      String   @default("TYourUSDTTRC20AddressHere")

@@ -55,7 +55,7 @@ const FAQ_CATEGORIES = [
       },
       {
         q: "How does the Affiliate program work?",
-        a: "Share your referral link from Dashboard → Affiliate and earn 5% lifetime commission whenever your referrals complete an SMS order.",
+        a: "Share your referral link from Dashboard → Affiliate and earn 20% commission whenever your referrals deposit funds into their wallet.",
       },
     ],
   },

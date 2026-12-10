@@ -43,8 +43,8 @@ const PROMO_SLIDES = [
     badge: "50 REQ/SEC",
   },
   {
-    title: "Earn 5% Lifetime Affiliate Commission",
-    sub: "Share your referral link and receive instant wallet payouts on every completed order.",
+    title: "Earn 20% Deposit Referral Bonus",
+    sub: "Share your referral link and earn instant wallet payouts whenever your referrals deposit.",
     badge: "AFFILIATE",
   },
 ];

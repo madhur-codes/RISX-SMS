@@ -300,3 +300,27 @@ export async function notifyUserDepositResult(params: {
 
   await sendTelegramMessage(params.telegramId, text).catch(() => {});
 }
+
+export async function notifyReferrerCommission(params: {
+  telegramId?: string | null;
+  refereeName: string;
+  depositAmount: number;
+  commissionAmount: number;
+  ratePercent: number;
+  newBalance: number;
+}) {
+  if (!params.telegramId) return;
+  const cfg = await getSystemConfig();
+  if (!cfg.effectiveTelegramBotToken) return;
+
+  const text = [
+    `🎉 <b>Referral Bonus Credited!</b>`,
+    ``,
+    `👤 Referral: ${escapeHtml(params.refereeName)}`,
+    `💳 Deposit: ₹${params.depositAmount.toFixed(2)}`,
+    `💸 Your ${params.ratePercent}% Bonus: <b>+₹${params.commissionAmount.toFixed(2)}</b>`,
+    `👛 New Balance: <b>₹${params.newBalance.toFixed(2)}</b>`,
+  ].join("\n");
+
+  await sendTelegramMessage(params.telegramId, text).catch(() => {});
+}

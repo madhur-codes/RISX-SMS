@@ -9,10 +9,10 @@ export default function AffiliateInfoPage() {
       <SiteHeader />
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-14 space-y-10">
         <div className="risx-banner rounded-3xl p-8 sm:p-12 text-white text-center space-y-4">
-          <h1 className="text-3xl sm:text-4xl font-black">Earn 5%+ Lifetime Commission</h1>
+          <h1 className="text-3xl sm:text-4xl font-black">Earn 20% Referral Deposit Bonus</h1>
           <p className="text-sm sm:text-base text-white/85 max-w-2xl mx-auto">
-            Invite developers, QA teams, and marketers to RISX-SMS and earn automatic wallet
-            payouts on every completed SMS activation forever.
+            Invite developers, QA teams, and marketers to RISX-SMS and earn 20% automatic wallet
+            payouts on every approved deposit your referrals make forever.
           </p>
           <div className="pt-2">
             <Link
@@ -39,7 +39,7 @@ export default function AffiliateInfoPage() {
             {
               icon: Users,
               title: "Instant Crediting",
-              desc: "Commissions credit directly to your spendable wallet balance with full per-order transparency.",
+              desc: "Commissions credit directly to your spendable wallet balance whenever referrals fund their wallet.",
             },
           ].map((c) => (
             <div key={c.title} className="risx-card p-6 space-y-3">

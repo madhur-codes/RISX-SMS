@@ -32,6 +32,7 @@ export async function GET() {
         email: true,
         createdAt: true,
         orders: { select: { id: true }, take: 1 },
+        depositRequests: { where: { status: "APPROVED" }, select: { id: true }, take: 1 },
         commissionsGenerated: {
           where: { referrerId: user.id },
           select: { commissionAmount: true },
@@ -53,7 +54,9 @@ export async function GET() {
       .filter((c) => c.createdAt >= startOfToday)
       .reduce((acc, c) => acc + c.commissionAmount, 0)
   );
-  const activeReferrals = referrals.filter((r) => r.orders.length > 0).length;
+  const activeReferrals = referrals.filter(
+    (r) => r.depositRequests.length > 0 || r.orders.length > 0
+  ).length;
 
   return NextResponse.json({
     referralCode: user.referralCode,
@@ -78,7 +81,7 @@ export async function GET() {
       id: r.id,
       referee: maskName(r.name, r.email),
       joinedAt: r.createdAt,
-      active: r.orders.length > 0,
+      active: r.depositRequests.length > 0 || r.orders.length > 0,
       totalCommission: round2(
         r.commissionsGenerated.reduce((acc, g) => acc + g.commissionAmount, 0)
       ),

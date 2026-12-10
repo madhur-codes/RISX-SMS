@@ -75,7 +75,7 @@ async function main() {
       upstreamApiKey: process.env.SASTASMS_API_KEY || "",
       markupPercent: 20,
       minMarkupInr: 1,
-      affiliatePercent: 5,
+      affiliatePercent: 20,
       upiId: "risxsms@upi",
       upiNote: "Pay via any UPI app and submit your 12-digit UTR number.",
       cryptoAddress: "TYourUSDTTRC20AddressHere",

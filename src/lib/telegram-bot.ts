@@ -3,6 +3,7 @@ import { prisma } from "./prisma";
 import { getSystemConfig, parseServiceNotices } from "./config";
 import { generateApiKey, generateReferralCode, hashPassword } from "./auth";
 import { round2 } from "./currency";
+import { awardDepositReferralCommission } from "./affiliate";
 import {
   fetchServiceCountryOffers,
   fetchUpstreamBalance,
@@ -21,6 +22,7 @@ import {
   InlineKeyboardButton,
   InlineKeyboardMarkup,
   notifyAdminsNewDeposit,
+  notifyReferrerCommission,
   notifyUserDepositResult,
   ReplyKeyboardMarkup,
   sendTelegramMessage,
@@ -715,7 +717,7 @@ async function showReferScreen(
     `👥 Total Referrals: <b>${refCount}</b>`,
     `💸 Total Earned: <b>₹${earned.toFixed(2)}</b>`,
     ``,
-    `Share your invite link — whenever your referrals receive an OTP, ${cfg.affiliatePercent}% is credited instantly to your wallet!`,
+    `Share your invite link — whenever your referrals deposit funds, ${cfg.affiliatePercent}% is credited instantly to your wallet!`,
   ];
 
   await sendOrEdit(chatId, messageId, lines.join("\n"), {
@@ -871,6 +873,7 @@ async function processAdminDepositDecision(params: {
   action: "APPROVE" | "REJECT";
   adminName: string;
 }) {
+  const cfg = await getSystemConfig();
   const res = await prisma.$transaction(async (tx) => {
     const dep = await tx.depositRequest.findUnique({ where: { id: params.depositId } });
     if (!dep) return { ok: false as const, error: "Deposit request not found" };
@@ -896,6 +899,7 @@ async function processAdminDepositDecision(params: {
     });
 
     let newBalance: number | undefined;
+    let commissionResult = null;
     if (params.action === "APPROVE") {
       const before = round2(target?.balance ?? 0);
       const after = round2(before + dep.amount);
@@ -912,6 +916,14 @@ async function processAdminDepositDecision(params: {
           referenceId: dep.id,
         },
       });
+
+      commissionResult = await awardDepositReferralCommission(tx, {
+        userId: dep.userId,
+        depositId: dep.id,
+        depositAmount: dep.amount,
+        method: dep.method,
+        ratePercent: cfg.affiliatePercent,
+      });
     }
 
     return {
@@ -919,6 +931,7 @@ async function processAdminDepositDecision(params: {
       dep,
       target,
       newBalance,
+      commissionResult,
     };
   });
 
@@ -931,6 +944,17 @@ async function processAdminDepositDecision(params: {
       referenceCode: res.dep.referenceCode,
       newBalance: res.newBalance,
     });
+
+    if (res.commissionResult) {
+      await notifyReferrerCommission({
+        telegramId: res.commissionResult.referrerTelegramId,
+        refereeName: res.commissionResult.refereeName,
+        depositAmount: res.dep.amount,
+        commissionAmount: res.commissionResult.commissionAmount,
+        ratePercent: res.commissionResult.ratePercent,
+        newBalance: res.commissionResult.newReferrerBalance,
+      }).catch(() => {});
+    }
   }
 
   return res;

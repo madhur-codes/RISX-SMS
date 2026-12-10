@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
+import { awardDepositReferralCommission } from "@/lib/affiliate";
+import { getSystemConfig } from "@/lib/config";
 import { round2 } from "@/lib/currency";
 import { prisma } from "@/lib/prisma";
-import { notifyUserDepositResult } from "@/lib/telegram";
+import { notifyReferrerCommission, notifyUserDepositResult } from "@/lib/telegram";
 
 export async function POST(
   request: Request,
@@ -21,6 +23,8 @@ export async function POST(
   if (!["APPROVE", "REJECT"].includes(action)) {
     return NextResponse.json({ error: "Action must be APPROVE or REJECT" }, { status: 400 });
   }
+
+  const cfg = await getSystemConfig();
 
   const result = await prisma.$transaction(async (tx) => {
     const dep = await tx.depositRequest.findUnique({ where: { id } });
@@ -42,6 +46,7 @@ export async function POST(
     }
 
     let newBalance: number | undefined;
+    let commissionResult = null;
     const target = await tx.user.findUnique({
       where: { id: dep.userId },
       select: { balance: true, telegramId: true },
@@ -66,6 +71,14 @@ export async function POST(
           referenceId: dep.id,
         },
       });
+
+      commissionResult = await awardDepositReferralCommission(tx, {
+        userId: dep.userId,
+        depositId: dep.id,
+        depositAmount: dep.amount,
+        method: dep.method,
+        ratePercent: cfg.affiliatePercent,
+      });
     }
 
     return {
@@ -75,6 +88,7 @@ export async function POST(
       method: dep.method,
       referenceCode: dep.referenceCode,
       newBalance,
+      commissionResult,
     };
   });
 
@@ -91,6 +105,17 @@ export async function POST(
     newBalance: result.newBalance,
     note: adminNote,
   }).catch(() => {});
+
+  if (result.commissionResult) {
+    await notifyReferrerCommission({
+      telegramId: result.commissionResult.referrerTelegramId,
+      refereeName: result.commissionResult.refereeName,
+      depositAmount: result.amount,
+      commissionAmount: result.commissionResult.commissionAmount,
+      ratePercent: result.commissionResult.ratePercent,
+      newBalance: result.commissionResult.newReferrerBalance,
+    }).catch(() => {});
+  }
 
   return NextResponse.json({ ok: true });
 }

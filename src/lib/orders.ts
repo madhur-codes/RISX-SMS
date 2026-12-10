@@ -62,69 +62,6 @@ async function refundOrderAtomically(orderId: number, reasonStatus: "cancelled" 
   });
 }
 
-async function awardAffiliateCommission(orderId: number) {
-  const cfg = await getSystemConfig();
-  const rate = cfg.affiliatePercent;
-  if (rate <= 0) return;
-
-  await prisma.$transaction(async (tx) => {
-    const order = await tx.order.findUnique({
-      where: { id: orderId },
-      include: {
-        user: { select: { id: true, referredById: true } },
-      },
-    });
-    if (!order || order.commissionPaid || !order.user.referredById) return;
-
-    const claimed = await tx.order.updateMany({
-      where: { id: orderId, commissionPaid: false },
-      data: { commissionPaid: true },
-    });
-    if (claimed.count === 0) return;
-
-    const commissionAmount = round2(order.sellPrice * (rate / 100));
-    if (commissionAmount <= 0) return;
-
-    const referrer = await tx.user.findUnique({
-      where: { id: order.user.referredById },
-      select: { id: true, balance: true },
-    });
-    if (!referrer) return;
-
-    const balanceBefore = round2(referrer.balance);
-    const balanceAfter = round2(balanceBefore + commissionAmount);
-
-    await tx.user.update({
-      where: { id: referrer.id },
-      data: { balance: balanceAfter },
-    });
-
-    await tx.commission.create({
-      data: {
-        referrerId: referrer.id,
-        refereeId: order.user.id,
-        orderId: order.id,
-        serviceCode: order.serviceCode,
-        orderAmount: order.sellPrice,
-        ratePercent: rate,
-        commissionAmount,
-      },
-    });
-
-    await tx.transaction.create({
-      data: {
-        userId: referrer.id,
-        type: "COMMISSION",
-        amount: commissionAmount,
-        balanceBefore,
-        balanceAfter,
-        description: `Affiliate ${rate}% commission from order #${order.id}`,
-        referenceId: String(order.id),
-      },
-    });
-  });
-}
-
 export async function buyNumberForUser(params: {
   userId: string;
   service: string;
@@ -383,10 +320,6 @@ export async function syncOrderWithUpstream(orderId: number) {
     },
   });
 
-  if (incomingSms.length > 0) {
-    await awardAffiliateCommission(order.id);
-  }
-
   // Dispatch webhook for each newly received SMS
   if (incomingSms.length > previousSms.length) {
     for (let i = previousSms.length; i < incomingSms.length; i++) {
@@ -463,9 +396,6 @@ export async function updateOrderStatusForUser(params: {
       where: { id: order.id },
       data: { status: "completed", completedAt: new Date() },
     });
-    if (order.otpCode) {
-      await awardAffiliateCommission(order.id);
-    }
     return { ok: true as const, code: "ACCESS_ACTIVATION", order: updated };
   }
 

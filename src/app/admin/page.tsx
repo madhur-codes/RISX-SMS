@@ -328,7 +328,7 @@ export default function AdminPage() {
           <Shield className="w-10 h-10 mx-auto" style={{ color: "var(--red)" }} />
           <h1 className="text-xl font-extrabold">Admin Access Required</h1>
           <p className="text-sm" style={{ color: "var(--muted)" }}>
-            Please sign in with an administrator account (seeded: admin@risxsms.pro).
+            Please sign in with an administrator account to access this page.
           </p>
           <div className="flex justify-center gap-3">
             <Link href="/login" className="risx-btn-primary px-5 py-2 rounded-xl text-sm font-bold">

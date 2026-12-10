@@ -134,39 +134,6 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div
-            className="p-3 rounded-xl border text-xs space-y-1.5"
-            style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)" }}
-          >
-            <div className="font-semibold" style={{ color: "var(--muted)" }}>
-              Quick Demo Credentials (Seeded):
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail("risx@risxsms.pro");
-                  setPassword("Risx@123456");
-                }}
-                className="px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer hover:opacity-80"
-                style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
-              >
-                Fill Demo User
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail("admin@risxsms.pro");
-                  setPassword("Admin@123456");
-                }}
-                className="px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer hover:opacity-80"
-                style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
-              >
-                Fill Admin
-              </button>
-            </div>
-          </div>
-
           <div className="text-center text-sm" style={{ color: "var(--muted)" }}>
             Don&apos;t have an account?{" "}
             <Link href="/register" className="font-semibold hover:underline" style={{ color: "var(--primary)" }}>

@@ -1121,9 +1121,9 @@ export function AffiliateTab({
   return (
     <div className="space-y-6">
       <div className="risx-banner rounded-2xl p-6 sm:p-8 text-white space-y-2">
-        <h2 className="text-2xl font-black">Earn with Every Referral</h2>
+        <h2 className="text-2xl font-black">Earn with Every Referral Deposit</h2>
         <p className="text-sm text-white/85">
-          Get {config.affiliatePercent}% lifetime commission on every completed OTP order made by
+          Get {config.affiliatePercent}% lifetime commission on every approved deposit made by
           users you invite. Instant wallet credits!
         </p>
       </div>
@@ -1189,7 +1189,8 @@ export function AffiliateTab({
               {data.commissions.map((c) => (
                 <div key={c.id} className="risx-card-2 p-3 flex justify-between text-xs">
                   <div>
-                    <strong>{c.referee}</strong> · {c.serviceCode.toUpperCase()} ({c.ratePercent}%)
+                    <strong>{c.referee}</strong> · {c.serviceCode} (
+                    {formatMoney(c.orderAmount, user.currency)} @ {c.ratePercent}%)
                   </div>
                   <div className="font-bold" style={{ color: "var(--green)" }}>
                     +{formatMoney(c.commissionAmount, user.currency)}
