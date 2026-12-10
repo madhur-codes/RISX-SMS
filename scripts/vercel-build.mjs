@@ -20,7 +20,7 @@ if (process.env.VERCEL === "1") {
 
   if (pgUrl) {
     console.log("Running prisma db push against production PostgreSQL...");
-    run("npx prisma db push --skip-generate --accept-data-loss", {
+    run("npx prisma db push --skip-generate", {
       ...process.env,
       DATABASE_URL: pgUrl,
     });
