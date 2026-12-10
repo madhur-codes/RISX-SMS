@@ -67,12 +67,34 @@ export function clearUpstreamCache(): void {
   memoryCache.clear();
 }
 
+export function shouldApplyMarkup(serviceCode: string, serviceName?: string): boolean {
+  const code = (serviceCode || "").trim().toLowerCase();
+  const name = (serviceName || "").trim().toLowerCase();
+  if (
+    code === "tg" ||
+    code === "wa" ||
+    code === "bye" ||
+    code.startsWith("tg_") ||
+    code.startsWith("wa_") ||
+    code.includes("telegram") ||
+    code.includes("whatsapp")
+  ) {
+    return true;
+  }
+  return name.includes("telegram") || name.includes("whatsapp");
+}
+
 export function applyMarkup(
   upstreamPriceInr: number,
   markupPercent: number,
-  minMarkupInr: number = 0
+  minMarkupInr: number = 0,
+  serviceCode?: string,
+  serviceName?: string
 ): number {
   const base = Number(upstreamPriceInr) || 0;
+  if (serviceCode !== undefined && !shouldApplyMarkup(serviceCode, serviceName)) {
+    return round2(base);
+  }
   const pctAdded = base * (Math.max(0, markupPercent) / 100);
   const added = Math.max(pctAdded, Math.max(0, minMarkupInr));
   return round2(base + added);
@@ -231,12 +253,12 @@ export async function fetchUpstreamServices(forceRefresh = false): Promise<{
       configured: false,
       services: FALLBACK_SERVICES.map((s) => ({
         ...s,
-        price: applyMarkup(s.price, cfg.markupPercent, cfg.minMarkupInr),
+        price: applyMarkup(s.price, cfg.markupPercent, cfg.minMarkupInr, s.code, s.name),
       })),
     };
   }
 
-  const cacheKey = `services:${cfg.markupPercent}:${cfg.minMarkupInr}`;
+  const cacheKey = `services:wa-tg-v2:${cfg.markupPercent}:${cfg.minMarkupInr}`;
   if (!forceRefresh) {
     const cached = getCached<UpstreamService[]>(cacheKey);
     if (cached) return { configured: true, services: cached };
@@ -253,7 +275,7 @@ export async function fetchUpstreamServices(forceRefresh = false): Promise<{
       configured: true,
       services: FALLBACK_SERVICES.map((s) => ({
         ...s,
-        price: applyMarkup(s.price, cfg.markupPercent, cfg.minMarkupInr),
+        price: applyMarkup(s.price, cfg.markupPercent, cfg.minMarkupInr, s.code, s.name),
       })),
       error: res.message,
     };
@@ -261,7 +283,7 @@ export async function fetchUpstreamServices(forceRefresh = false): Promise<{
 
   const list = Object.values(res.data.services || {}).map((svc) => ({
     ...svc,
-    price: applyMarkup(svc.price, cfg.markupPercent, cfg.minMarkupInr),
+    price: applyMarkup(svc.price, cfg.markupPercent, cfg.minMarkupInr, svc.code, svc.name),
   }));
 
   setCached(cacheKey, list);
@@ -325,14 +347,14 @@ export async function fetchServiceCountryOffers(service: string, forceRefresh = 
         country_name: c.name,
         flag: c.flag,
         upstream_price: upstream,
-        price: applyMarkup(upstream, cfg.markupPercent, cfg.minMarkupInr),
+        price: applyMarkup(upstream, cfg.markupPercent, cfg.minMarkupInr, service, baseSvc.name),
         qty: (12 - idx) * 45 + 150,
       };
     });
     return { configured: false, offers };
   }
 
-  const cacheKey = `offers:${service}:${cfg.markupPercent}:${cfg.minMarkupInr}`;
+  const cacheKey = `offers:wa-tg-v2:${service}:${cfg.markupPercent}:${cfg.minMarkupInr}`;
   if (!forceRefresh) {
     const cached = getCached<
       Array<{
@@ -347,18 +369,20 @@ export async function fetchServiceCountryOffers(service: string, forceRefresh = 
     if (cached) return { configured: true, offers: cached };
   }
 
-  const [pricesRes, countriesRes] = await Promise.all([
+  const [pricesRes, countriesRes, servicesRes] = await Promise.all([
     callUpstreamJson<{
       status: string;
       data: Record<string, Record<string, { cost: number; count: number }>>;
     }>("getPrices", { service }),
     fetchUpstreamCountries(service, forceRefresh),
+    fetchUpstreamServices(false),
   ]);
 
   if (!pricesRes.ok) {
     return { configured: true, offers: [], error: pricesRes.message };
   }
 
+  const svcName = servicesRes.services.find((s) => s.code === service)?.name;
   const offers: Array<{
     country_code: string;
     country_name: string;
@@ -379,7 +403,7 @@ export async function fetchServiceCountryOffers(service: string, forceRefresh = 
       country_name: countryMeta?.name || `Country #${countryCode}`,
       flag: countryMeta?.flag,
       upstream_price: upstream,
-      price: applyMarkup(upstream, cfg.markupPercent, cfg.minMarkupInr),
+      price: applyMarkup(upstream, cfg.markupPercent, cfg.minMarkupInr, service, svcName),
       qty: Number(entry.count) ?? 0,
     });
   }
@@ -402,7 +426,7 @@ export async function fetchUpstreamProviders(service: string, country: string) {
           country_code: country,
           country_name: countryName,
           upstream_price: baseSvc.price,
-          price: applyMarkup(baseSvc.price, cfg.markupPercent, cfg.minMarkupInr),
+          price: applyMarkup(baseSvc.price, cfg.markupPercent, cfg.minMarkupInr, service, baseSvc.name),
           qty: 999,
           operator_ids: ["any", "provider_1", "provider_2"],
         },
@@ -410,19 +434,23 @@ export async function fetchUpstreamProviders(service: string, country: string) {
     };
   }
 
-  const res = await callUpstreamJson<{
-    status: string;
-    countries: UpstreamProviderCountry[];
-  }>("getProviders", { service, country });
+  const [res, servicesRes] = await Promise.all([
+    callUpstreamJson<{
+      status: string;
+      countries: UpstreamProviderCountry[];
+    }>("getProviders", { service, country }),
+    fetchUpstreamServices(false),
+  ]);
 
   if (!res.ok) {
     return { ok: false as const, configured: true, error: res.message, code: res.code };
   }
 
+  const svcName = servicesRes.services.find((s) => s.code === service)?.name;
   const providers = (res.data.countries || []).map((p) => ({
     ...p,
     upstream_price: p.price,
-    price: applyMarkup(p.price, cfg.markupPercent, cfg.minMarkupInr),
+    price: applyMarkup(p.price, cfg.markupPercent, cfg.minMarkupInr, service, svcName),
   }));
 
   return { ok: true as const, configured: true, providers };

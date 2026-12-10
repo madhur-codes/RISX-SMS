@@ -18,12 +18,12 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { FaqAccordion } from "@/components/LandingInteractive";
 
 const POPULAR_PREVIEW = [
-  { code: "ig", name: "Instagram + Threads", price: "₹8.65", tag: "SINGLE OTP" },
+  { code: "ig", name: "Instagram + Threads", price: "₹7.21", tag: "SINGLE OTP" },
   { code: "tg", name: "Telegram", price: "₹15.59", tag: "MULTI OTP" },
-  { code: "go", name: "Google / Gmail", price: "₹11.40", tag: "SINGLE OTP" },
+  { code: "go", name: "Google / Gmail", price: "₹9.50", tag: "SINGLE OTP" },
   { code: "wa", name: "WhatsApp", price: "₹43.25", tag: "SINGLE OTP" },
-  { code: "fb", name: "Facebook", price: "₹10.08", tag: "SINGLE OTP" },
-  { code: "ds", name: "Discord", price: "₹11.76", tag: "SINGLE OTP" },
+  { code: "fb", name: "Facebook", price: "₹8.40", tag: "SINGLE OTP" },
+  { code: "ds", name: "Discord", price: "₹9.80", tag: "SINGLE OTP" },
 ];
 
 export default function HomePage() {

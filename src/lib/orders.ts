@@ -5,6 +5,7 @@ import {
   applyMarkup,
   fetchServiceCountryOffers,
   fetchUpstreamServices,
+  shouldApplyMarkup,
   upstreamGetNumber,
   upstreamGetStatusV2,
   upstreamRegetNumber,
@@ -163,7 +164,9 @@ export async function buyNumberForUser(params: {
   }
 
   const maxUpstreamPrice = params.maxPrice
-    ? round2(params.maxPrice / (1 + Math.max(0, cfg.markupPercent) / 100))
+    ? shouldApplyMarkup(params.service, svcMeta?.name)
+      ? round2(params.maxPrice / (1 + Math.max(0, cfg.markupPercent) / 100))
+      : round2(params.maxPrice)
     : undefined;
 
   const upstream = await upstreamGetNumber({
@@ -186,7 +189,13 @@ export async function buyNumberForUser(params: {
 
   const d = upstream.data;
   const actualUpstreamPrice = Number(d.price) || 0;
-  const actualSellPrice = applyMarkup(actualUpstreamPrice, cfg.markupPercent, cfg.minMarkupInr);
+  const actualSellPrice = applyMarkup(
+    actualUpstreamPrice,
+    cfg.markupPercent,
+    cfg.minMarkupInr,
+    params.service,
+    d.service || svcMeta?.name
+  );
   const diff = round2(holdAmount - actualSellPrice);
 
   // Reconcile price difference if upstream charged less or slightly different
@@ -437,7 +446,13 @@ export async function regetOrderForUser(orderId: number, userId: string) {
     return { ok: false as const, code: upstream.code, message: upstream.message };
   }
 
-  const actualSellPrice = applyMarkup(upstream.data.price, cfg.markupPercent, cfg.minMarkupInr);
+  const actualSellPrice = applyMarkup(
+    upstream.data.price,
+    cfg.markupPercent,
+    cfg.minMarkupInr,
+    order.serviceCode,
+    order.serviceName
+  );
   const diff = round2(chargeAmount - actualSellPrice);
   if (diff > 0.01) {
     await prisma.user.update({

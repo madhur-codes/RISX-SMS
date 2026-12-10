@@ -461,7 +461,7 @@ export default function AdminPage() {
 
             <div className="space-y-1.5">
               <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
-                Reseller Markup (%)
+                Reseller Markup (%) — WhatsApp &amp; Telegram only
               </label>
               <input
                 type="number"
