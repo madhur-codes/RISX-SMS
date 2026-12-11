@@ -67,6 +67,18 @@ export function clearUpstreamCache(): void {
   memoryCache.clear();
 }
 
+export function isHiddenService(serviceCode: string, serviceName?: string): boolean {
+  const code = (serviceCode || "").trim().toLowerCase();
+  const name = (serviceName || "").trim().toLowerCase();
+  if (code === "wa") return false;
+  return (
+    code === "bye" ||
+    code.startsWith("wa_") ||
+    code.includes("whatsapp") ||
+    name.includes("whatsapp")
+  );
+}
+
 export function shouldApplyMarkup(serviceCode: string, serviceName?: string): boolean {
   const code = (serviceCode || "").trim().toLowerCase();
   const name = (serviceName || "").trim().toLowerCase();
@@ -258,7 +270,7 @@ export async function fetchUpstreamServices(forceRefresh = false): Promise<{
     };
   }
 
-  const cacheKey = `services:wa-tg-v2:${cfg.markupPercent}:${cfg.minMarkupInr}`;
+  const cacheKey = `services:wa-single-v3:${cfg.markupPercent}:${cfg.minMarkupInr}`;
   if (!forceRefresh) {
     const cached = getCached<UpstreamService[]>(cacheKey);
     if (cached) return { configured: true, services: cached };
@@ -281,10 +293,12 @@ export async function fetchUpstreamServices(forceRefresh = false): Promise<{
     };
   }
 
-  const list = Object.values(res.data.services || {}).map((svc) => ({
-    ...svc,
-    price: applyMarkup(svc.price, cfg.markupPercent, cfg.minMarkupInr, svc.code, svc.name),
-  }));
+  const list = Object.values(res.data.services || {})
+    .filter((svc) => !isHiddenService(svc.code, svc.name))
+    .map((svc) => ({
+      ...svc,
+      price: applyMarkup(svc.price, cfg.markupPercent, cfg.minMarkupInr, svc.code, svc.name),
+    }));
 
   setCached(cacheKey, list);
   return { configured: true, services: list };
@@ -338,6 +352,9 @@ export async function fetchServiceCountryOffers(service: string, forceRefresh = 
   error?: string;
 }> {
   const cfg = await getSystemConfig();
+  if (isHiddenService(service)) {
+    return { configured: Boolean(cfg.effectiveUpstreamApiKey), offers: [], error: "Service disabled" };
+  }
   if (!cfg.effectiveUpstreamApiKey) {
     const baseSvc = FALLBACK_SERVICES.find((s) => s.code === service) ?? FALLBACK_SERVICES[0];
     const offers = Object.values(FALLBACK_COUNTRIES).map((c, idx) => {
@@ -415,6 +432,14 @@ export async function fetchServiceCountryOffers(service: string, forceRefresh = 
 
 export async function fetchUpstreamProviders(service: string, country: string) {
   const cfg = await getSystemConfig();
+  if (isHiddenService(service)) {
+    return {
+      ok: false as const,
+      configured: Boolean(cfg.effectiveUpstreamApiKey),
+      error: "Service disabled",
+      code: "OPERATION_NOT_AVAILABLE",
+    };
+  }
   if (!cfg.effectiveUpstreamApiKey) {
     const baseSvc = FALLBACK_SERVICES.find((s) => s.code === service) ?? FALLBACK_SERVICES[0];
     const countryName = FALLBACK_COUNTRIES[country]?.name || `Country #${country}`;

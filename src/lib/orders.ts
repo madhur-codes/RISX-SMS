@@ -5,6 +5,7 @@ import {
   applyMarkup,
   fetchServiceCountryOffers,
   fetchUpstreamServices,
+  isHiddenService,
   shouldApplyMarkup,
   upstreamGetNumber,
   upstreamGetStatusV2,
@@ -83,6 +84,14 @@ export async function buyNumberForUser(params: {
 
   const servicesCatalog = await fetchUpstreamServices();
   const svcMeta = servicesCatalog.services.find((s) => s.code === params.service);
+  if (isHiddenService(params.service, svcMeta?.name)) {
+    return {
+      ok: false as const,
+      status: 400,
+      code: "OPERATION_NOT_AVAILABLE",
+      message: "This WhatsApp service variant is disabled. Please use WhatsApp (wa).",
+    };
+  }
   let estimatedSellPrice = svcMeta?.price ?? 15;
   let countryName = params.country ? `Country #${params.country}` : "Any Country";
 
