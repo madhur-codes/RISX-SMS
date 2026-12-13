@@ -83,7 +83,7 @@ export default function DocsPage() {
 
   useEffect(() => {
     const currentOrigin = window.location.origin;
-    fetch("/api/auth/me")
+    fetch("/api/auth/me?optional=1")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         setOrigin(currentOrigin);

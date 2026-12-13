@@ -35,7 +35,7 @@ export default function HomePage() {
         {/* Hero */}
         <section className="py-16 sm:py-24 px-6 border-b" style={{ borderColor: "var(--border)" }}>
           <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-6 space-y-6">
+            <div className="lg:col-span-6 space-y-6 min-w-0">
               <div
                 className="inline-flex items-center gap-2 text-xs font-normal"
                 style={{ color: "var(--muted)" }}
@@ -99,7 +99,7 @@ export default function HomePage() {
             </div>
 
             {/* Product Moment: OTP Routing Terminal & Signal Trace */}
-            <div className="lg:col-span-6">
+            <div className="lg:col-span-6 min-w-0">
               <div className="risx-panel overflow-hidden">
                 {/* Terminal Bar */}
                 <div
@@ -142,17 +142,17 @@ export default function HomePage() {
                   </div>
 
                   {/* Assigned Virtual Number */}
-                  <div className="risx-card-2 p-4 flex items-center justify-between gap-4">
-                    <div>
+                  <div className="risx-card-2 p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0">
                       <div className="text-xs" style={{ color: "var(--muted)" }}>
                         Assigned number
                       </div>
                       <div className="text-lg sm:text-xl font-mono font-medium mt-1 num">
-                        +1 (555) 123-4567
+                        +1 (415) 890-4312
                       </div>
                     </div>
                     <span
-                      className="px-2.5 py-1 rounded text-xs font-mono num border"
+                      className="px-2.5 py-1 rounded text-xs font-mono num border shrink-0"
                       style={{
                         backgroundColor: "var(--card)",
                         borderColor: "var(--border)",
@@ -165,13 +165,13 @@ export default function HomePage() {
 
                   {/* Incoming OTP Signal Packet */}
                   <div
-                    className="rounded-lg p-4 border flex items-center justify-between gap-4"
+                    className="rounded-lg p-4 border flex flex-wrap items-center justify-between gap-3"
                     style={{
                       backgroundColor: "var(--bg-deep)",
                       borderColor: "var(--border-2)",
                     }}
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-xs flex items-center gap-2" style={{ color: "var(--muted)" }}>
                         <span>Incoming SMS code</span>
                         <span className="font-mono" style={{ color: "var(--accent-text)" }}>
@@ -185,7 +185,7 @@ export default function HomePage() {
                         247834
                       </div>
                     </div>
-                    <div className="text-right font-mono text-xs space-y-1 num" style={{ color: "var(--muted)" }}>
+                    <div className="text-right font-mono text-xs space-y-1 num shrink-0" style={{ color: "var(--muted)" }}>
                       <div>1M+ delivered</div>
                       <div style={{ color: "var(--green)" }}>99.9% success</div>
                     </div>
@@ -193,18 +193,18 @@ export default function HomePage() {
 
                   {/* Webhook Trace Line */}
                   <div
-                    className="px-3.5 py-2.5 rounded-lg border font-mono text-xs flex items-center justify-between gap-2 overflow-x-auto"
+                    className="px-3.5 py-2.5 rounded-lg border font-mono text-xs flex flex-wrap items-center justify-between gap-2"
                     style={{
                       backgroundColor: "var(--card-2)",
                       borderColor: "var(--border)",
                       color: "var(--fg-2)",
                     }}
                   >
-                    <span className="truncate">
-                      POST /stubs/handler_api.php?action=getStatusV2 → 200 OK
+                    <span className="break-all">
+                      GET /stubs/handler_api.php?action=getStatusV2
                     </span>
-                    <span className="shrink-0 num" style={{ color: "var(--muted)" }}>
-                      auto-refund active
+                    <span className="shrink-0 num" style={{ color: "var(--green)" }}>
+                      200 OK · auto-refund
                     </span>
                   </div>
                 </div>
