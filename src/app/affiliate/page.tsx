@@ -7,19 +7,24 @@ export default function AffiliateInfoPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-14 space-y-10">
-        <div className="risx-banner rounded-3xl p-8 sm:p-12 text-white text-center space-y-4">
-          <h1 className="text-3xl sm:text-4xl font-black">Earn 20% Referral Deposit Bonus</h1>
-          <p className="text-sm sm:text-base text-white/85 max-w-2xl mx-auto">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-6 py-14 space-y-10">
+        <div className="risx-banner rounded-2xl p-8 sm:p-12 space-y-4">
+          <span className="text-xs font-mono" style={{ color: "var(--primary)" }}>
+            Affiliate program
+          </span>
+          <h1 className="text-3xl font-medium tracking-[-0.02em]">
+            Earn 20% referral deposit bonus
+          </h1>
+          <p className="text-sm sm:text-base max-w-2xl leading-relaxed" style={{ color: "var(--fg-2)" }}>
             Invite developers, QA teams, and marketers to RISX-SMS and earn 20% automatic wallet
-            payouts on every approved deposit your referrals make forever.
+            payouts on every approved deposit your referrals make.
           </p>
           <div className="pt-2">
             <Link
               href="/dashboard?tab=affiliate"
-              className="px-6 py-3 rounded-xl font-bold text-sm bg-white text-slate-900 inline-block"
+              className="risx-btn-primary px-6 h-10 rounded-lg font-medium text-sm inline-flex items-center"
             >
-              Get Your Referral Link
+              Get your referral link
             </Link>
           </div>
         </div>
@@ -28,24 +33,24 @@ export default function AffiliateInfoPage() {
           {[
             {
               icon: Code2,
-              title: "For Developers",
-              desc: "Embed RISX-SMS inside automation bots, SaaS tools, or SDKs and earn passive margin on all API traffic.",
+              title: "For developers",
+              desc: "Embed RISX-SMS inside automation bots, SaaS tools, or SDKs and earn passive margin on all referred deposits.",
             },
             {
               icon: TrendingUp,
-              title: "For Arbitrators",
+              title: "For arbitrators",
               desc: "Drive targeted traffic using custom referral links with instant real-time attribution.",
             },
             {
               icon: Users,
-              title: "Instant Crediting",
+              title: "Instant crediting",
               desc: "Commissions credit directly to your spendable wallet balance whenever referrals fund their wallet.",
             },
           ].map((c) => (
             <div key={c.title} className="risx-card p-6 space-y-3">
-              <c.icon className="w-6 h-6" style={{ color: "var(--primary)" }} />
-              <h2 className="font-bold text-base">{c.title}</h2>
-              <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
+              <c.icon className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+              <h2 className="font-medium text-base">{c.title}</h2>
+              <p className="text-sm leading-relaxed" style={{ color: "var(--fg-2)" }}>
                 {c.desc}
               </p>
             </div>

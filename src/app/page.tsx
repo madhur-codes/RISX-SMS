@@ -4,26 +4,26 @@ import {
   Globe,
   ShieldCheck,
   Clock,
-  CheckCircle2,
+  Check,
   Star,
   Lock,
   Coins,
   Activity,
   Award,
   ArrowRight,
-  MessageSquare,
+  Terminal,
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { FaqAccordion } from "@/components/LandingInteractive";
 
 const POPULAR_PREVIEW = [
-  { code: "ig", name: "Instagram + Threads", price: "₹7.21", tag: "SINGLE OTP" },
-  { code: "tg", name: "Telegram", price: "₹15.59", tag: "MULTI OTP" },
-  { code: "go", name: "Google / Gmail", price: "₹9.50", tag: "SINGLE OTP" },
-  { code: "wa", name: "WhatsApp", price: "₹43.25", tag: "SINGLE OTP" },
-  { code: "fb", name: "Facebook", price: "₹8.40", tag: "SINGLE OTP" },
-  { code: "ds", name: "Discord", price: "₹9.80", tag: "SINGLE OTP" },
+  { code: "ig", name: "Instagram + Threads", price: "₹7.21", tag: "Single OTP" },
+  { code: "tg", name: "Telegram", price: "₹15.59", tag: "Multi OTP" },
+  { code: "go", name: "Google / Gmail", price: "₹9.50", tag: "Single OTP" },
+  { code: "wa", name: "WhatsApp", price: "₹43.25", tag: "Single OTP" },
+  { code: "fb", name: "Facebook", price: "₹8.40", tag: "Single OTP" },
+  { code: "ds", name: "Discord", price: "₹9.80", tag: "Single OTP" },
 ];
 
 export default function HomePage() {
@@ -33,210 +33,205 @@ export default function HomePage() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="relative overflow-hidden py-16 sm:py-24 px-4 sm:px-6">
-          <div
-            className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 w-[780px] h-[360px] rounded-full blur-3xl opacity-20"
-            style={{ background: "var(--gradient-btn)" }}
-          />
-          <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-10 items-center relative">
-            <div className="lg:col-span-7 space-y-6">
+        <section className="py-16 sm:py-24 px-6 border-b" style={{ borderColor: "var(--border)" }}>
+          <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-12 items-center">
+            <div className="lg:col-span-6 space-y-6">
               <div
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-semibold"
-                style={{
-                  backgroundColor: "var(--card)",
-                  borderColor: "var(--border)",
-                }}
+                className="inline-flex items-center gap-2 text-xs font-normal"
+                style={{ color: "var(--muted)" }}
               >
-                <span>Trusted by 50,000+ users</span>
-                <span className="flex items-center gap-0.5 text-amber-400">
-                  ★★★★★
-                </span>
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: "var(--green)" }}
+                />
+                <span className="num">Trusted by 50,000+ users · 180+ countries</span>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.08]">
-                Instant SMS{" "}
-                <span
-                  className="bg-clip-text text-transparent"
-                  style={{ backgroundImage: "var(--gradient-btn)" }}
-                >
-                  Verification
-                </span>
+              <h1
+                className="text-4xl sm:text-5xl lg:text-[56px] font-medium tracking-[-0.03em] leading-[1.06]"
+                style={{ color: "var(--fg)" }}
+              >
+                Virtual phone numbers for instant SMS OTPs
               </h1>
 
               <p
-                className="text-base sm:text-lg max-w-xl leading-relaxed"
-                style={{ color: "var(--muted)" }}
+                className="text-base sm:text-lg max-w-xl leading-relaxed font-normal"
+                style={{ color: "var(--fg-2)" }}
               >
-                Get instant virtual phone numbers from 180+ countries for OTP verification.
-                Private, developer-friendly API, and automatic full refunds if no SMS arrives.
+                Provision temporary numbers across 180+ countries in seconds. Receive verification
+                codes in the web switchboard, Telegram bot, or via webhook with automatic full
+                refunds when no SMS arrives.
               </p>
-
-              {/* 2x2 Feature Mini Cards */}
-              <div className="grid grid-cols-2 gap-3 max-w-lg">
-                {[
-                  { icon: Zap, title: "Instant Delivery", sub: "OTP codes in seconds" },
-                  { icon: Globe, title: "180+ Countries", sub: "2,900+ global apps" },
-                  { icon: ShieldCheck, title: "100% Private", sub: "No personal SIM needed" },
-                  { icon: Clock, title: "24/7 Available", sub: "Automated API & web" },
-                ].map((f) => (
-                  <div key={f.title} className="risx-card p-3.5 flex items-center gap-3">
-                    <div
-                      className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
-                      style={{
-                        backgroundColor: "color-mix(in srgb, var(--primary) 16%, transparent)",
-                        color: "var(--primary)",
-                      }}
-                    >
-                      <f.icon className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-bold">{f.title}</div>
-                      <div className="text-xs" style={{ color: "var(--muted)" }}>
-                        {f.sub}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="/register"
-                  className="risx-btn-primary px-6 py-3 rounded-xl font-bold text-sm inline-flex items-center gap-2"
+                  className="risx-btn-primary px-5 h-11 rounded-lg font-medium text-sm inline-flex items-center gap-2"
                 >
-                  Get Started Free <ArrowRight className="w-4 h-4" />
+                  Get started free <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                 </Link>
                 <Link
                   href="/#how-it-works"
-                  className="px-6 py-3 rounded-xl font-semibold text-sm border transition-colors"
+                  className="px-5 h-11 rounded-lg font-medium text-sm border inline-flex items-center transition-colors hover:bg-[var(--card-2)]"
                   style={{
                     backgroundColor: "var(--card)",
-                    borderColor: "var(--border)",
+                    borderColor: "var(--border-2)",
+                    color: "var(--fg)",
                   }}
                 >
-                  How It Works
+                  How it works
                 </Link>
               </div>
 
-              <div
-                className="flex flex-wrap items-center gap-5 text-xs font-medium"
-                style={{ color: "var(--muted)" }}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "var(--green)" }} />
-                  No credit card required
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "var(--green)" }} />
-                  Instant activation
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "var(--green)" }} />
-                  Secure & anonymous
-                </span>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-3 pt-2 max-w-md text-xs" style={{ color: "var(--fg-2)" }}>
+                {[
+                  { icon: Zap, label: "Instant delivery" },
+                  { icon: Globe, label: "180+ countries" },
+                  { icon: ShieldCheck, label: "No personal SIM" },
+                  { icon: Clock, label: "20-minute window" },
+                ].map((f) => (
+                  <div key={f.label} className="flex items-center gap-2">
+                    <f.icon className="w-4 h-4 shrink-0" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+                    <span>{f.label}</span>
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* Mock SMS Preview Card */}
-            <div className="lg:col-span-5">
-              <div
-                className="risx-card p-6 space-y-5"
-                style={{ boxShadow: "var(--shadow-glow)" }}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center text-white"
-                      style={{ background: "var(--gradient-btn)" }}
-                    >
-                      <MessageSquare className="w-5 h-5" />
+            {/* Product Moment: OTP Routing Terminal & Signal Trace */}
+            <div className="lg:col-span-6">
+              <div className="risx-panel overflow-hidden">
+                {/* Terminal Bar */}
+                <div
+                  className="px-5 py-3.5 border-b flex items-center justify-between text-xs"
+                  style={{ backgroundColor: "var(--bg-deep)", borderColor: "var(--border)" }}
+                >
+                  <div className="flex items-center gap-2 font-mono" style={{ color: "var(--fg-2)" }}>
+                    <Terminal className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+                    <span>otp-router · route #22</span>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 font-mono num" style={{ color: "var(--green)" }}>
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "var(--green)" }} />
+                    Delivered · 1.8s
+                  </span>
+                </div>
+
+                <div className="p-6 space-y-5">
+                  {/* Route Metadata Row */}
+                  <div className="grid grid-cols-3 gap-4 pb-4 border-b" style={{ borderColor: "var(--border)" }}>
+                    <div>
+                      <div className="text-xs" style={{ color: "var(--muted)" }}>
+                        Service
+                      </div>
+                      <div className="text-sm font-medium mt-1">Telegram (tg)</div>
                     </div>
                     <div>
-                      <div className="text-sm font-bold">Live OTP Receiver</div>
                       <div className="text-xs" style={{ color: "var(--muted)" }}>
-                        Telegram • United States
+                        Country
+                      </div>
+                      <div className="text-sm font-medium mt-1">United States</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-xs" style={{ color: "var(--muted)" }}>
+                        Price
+                      </div>
+                      <div className="text-sm font-mono font-medium mt-1 num" style={{ color: "var(--fg)" }}>
+                        ₹15.59
                       </div>
                     </div>
                   </div>
-                  <span
-                    className="px-2.5 py-1 rounded-full text-xs font-semibold"
+
+                  {/* Assigned Virtual Number */}
+                  <div className="risx-card-2 p-4 flex items-center justify-between gap-4">
+                    <div>
+                      <div className="text-xs" style={{ color: "var(--muted)" }}>
+                        Assigned number
+                      </div>
+                      <div className="text-lg sm:text-xl font-mono font-medium mt-1 num">
+                        +1 (555) 123-4567
+                      </div>
+                    </div>
+                    <span
+                      className="px-2.5 py-1 rounded text-xs font-mono num border"
+                      style={{
+                        backgroundColor: "var(--card)",
+                        borderColor: "var(--border)",
+                        color: "var(--fg-2)",
+                      }}
+                    >
+                      19:58 left
+                    </span>
+                  </div>
+
+                  {/* Incoming OTP Signal Packet */}
+                  <div
+                    className="rounded-lg p-4 border flex items-center justify-between gap-4"
                     style={{
-                      backgroundColor: "color-mix(in srgb, var(--green) 16%, transparent)",
-                      color: "var(--green)",
+                      backgroundColor: "var(--bg-deep)",
+                      borderColor: "var(--border-2)",
                     }}
                   >
-                    ● Delivered
-                  </span>
-                </div>
-
-                <div className="risx-card-2 p-4 space-y-2">
-                  <div className="text-xs uppercase tracking-wider" style={{ color: "var(--muted)" }}>
-                    Assigned Virtual Number
-                  </div>
-                  <div className="text-xl font-mono font-bold tracking-wide">+1 (555) 123-4567</div>
-                </div>
-
-                <div
-                  className="rounded-xl p-4 border flex items-center justify-between"
-                  style={{
-                    backgroundColor: "color-mix(in srgb, var(--primary) 10%, var(--card-2))",
-                    borderColor: "color-mix(in srgb, var(--primary) 35%, transparent)",
-                  }}
-                >
-                  <div>
-                    <div className="text-xs font-medium" style={{ color: "var(--muted)" }}>
-                      Received Verification Code
+                    <div>
+                      <div className="text-xs flex items-center gap-2" style={{ color: "var(--muted)" }}>
+                        <span>Incoming SMS code</span>
+                        <span className="font-mono" style={{ color: "var(--accent-text)" }}>
+                          HMAC verified
+                        </span>
+                      </div>
+                      <div
+                        className="text-2xl sm:text-3xl font-mono font-semibold tracking-[0.14em] mt-1 num"
+                        style={{ color: "var(--primary)" }}
+                      >
+                        247834
+                      </div>
                     </div>
-                    <div
-                      className="text-2xl font-mono font-black tracking-widest mt-0.5"
-                      style={{ color: "var(--primary)" }}
-                    >
-                      247834
+                    <div className="text-right font-mono text-xs space-y-1 num" style={{ color: "var(--muted)" }}>
+                      <div>1M+ delivered</div>
+                      <div style={{ color: "var(--green)" }}>99.9% success</div>
                     </div>
                   </div>
-                  <span
-                    className="px-3 py-1.5 rounded-lg text-xs font-bold"
-                    style={{ backgroundColor: "var(--card)", border: "1px solid var(--border)" }}
+
+                  {/* Webhook Trace Line */}
+                  <div
+                    className="px-3.5 py-2.5 rounded-lg border font-mono text-xs flex items-center justify-between gap-2 overflow-x-auto"
+                    style={{
+                      backgroundColor: "var(--card-2)",
+                      borderColor: "var(--border)",
+                      color: "var(--fg-2)",
+                    }}
                   >
-                    1.8s
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div className="risx-card-2 p-3 text-center">
-                    <div className="text-lg font-extrabold" style={{ color: "var(--green)" }}>
-                      99.9%
-                    </div>
-                    <div className="text-xs" style={{ color: "var(--muted)" }}>
-                      Success Rate
-                    </div>
-                  </div>
-                  <div className="risx-card-2 p-3 text-center">
-                    <div className="text-lg font-extrabold" style={{ color: "var(--secondary)" }}>
-                      1M+
-                    </div>
-                    <div className="text-xs" style={{ color: "var(--muted)" }}>
-                      Numbers Delivered
-                    </div>
+                    <span className="truncate">
+                      POST /stubs/handler_api.php?action=getStatusV2 → 200 OK
+                    </span>
+                    <span className="shrink-0 num" style={{ color: "var(--muted)" }}>
+                      auto-refund active
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* 4 Stat Cards */}
-          <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-4 mt-14">
+          {/* 4 Metric Cells */}
+          <div
+            className="max-w-7xl mx-auto mt-16 grid grid-cols-2 lg:grid-cols-4 border rounded-xl overflow-hidden"
+            style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
+          >
             {[
-              { value: "50K+", label: "Active Users" },
+              { value: "50K+", label: "Active users" },
               { value: "180+", label: "Countries" },
               { value: "99.9%", label: "Uptime" },
               { value: "24/7", label: "Support" },
-            ].map((s) => (
-              <div key={s.label} className="risx-card p-5 text-center">
-                <div className="text-2xl sm:text-3xl font-black" style={{ color: "var(--primary)" }}>
+            ].map((s, idx) => (
+              <div
+                key={s.label}
+                className={`p-6 ${idx > 0 ? "border-t sm:border-t-0 sm:border-l" : ""}`}
+                style={{ borderColor: "var(--border)" }}
+              >
+                <div className="text-2xl sm:text-3xl font-medium num" style={{ color: "var(--fg)" }}>
                   {s.value}
                 </div>
-                <div className="text-xs sm:text-sm mt-1 font-medium" style={{ color: "var(--muted)" }}>
+                <div className="text-xs sm:text-sm mt-1" style={{ color: "var(--muted)" }}>
                   {s.label}
                 </div>
               </div>
@@ -244,25 +239,31 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Live Pricing Preview */}
+        {/* Popular Services */}
         <section
           id="services"
-          className="py-16 px-4 sm:px-6 border-t"
+          className="py-20 px-6 border-b"
           style={{ borderColor: "var(--border)", backgroundColor: "var(--bg-alt)" }}
         >
-          <div className="max-w-7xl mx-auto">
-            <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
-              <span
-                className="text-xs font-bold uppercase tracking-widest"
+          <div className="max-w-7xl mx-auto space-y-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-2 max-w-xl">
+                <span className="text-xs font-mono" style={{ color: "var(--primary)" }}>
+                  Transparent rates
+                </span>
+                <h2 className="text-3xl font-medium tracking-[-0.02em]">Popular services</h2>
+                <p className="text-sm" style={{ color: "var(--fg-2)" }}>
+                  Real-time inventory across 2,900+ apps. Create a free account to inspect country
+                  stock and operator tiers.
+                </p>
+              </div>
+              <Link
+                href="/dashboard"
+                className="text-sm font-medium inline-flex items-center gap-1.5 hover:underline"
                 style={{ color: "var(--primary)" }}
               >
-                Transparent Rates
-              </span>
-              <h2 className="text-3xl font-extrabold">Popular Services</h2>
-              <p className="text-sm" style={{ color: "var(--muted)" }}>
-                Real-time inventory across 2,900+ apps. Create a free account to browse all countries
-                and operators.
-              </p>
+                Open full catalog <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+              </Link>
             </div>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -270,33 +271,31 @@ export default function HomePage() {
                 <Link
                   key={item.code}
                   href="/dashboard"
-                  className="risx-card p-4 flex items-center justify-between hover:translate-y-[-2px] transition-transform"
+                  className="risx-card p-5 flex items-center justify-between transition-colors hover:bg-[var(--card-2)]"
                 >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs uppercase text-white"
-                      style={{ background: "var(--gradient-btn)" }}
+                  <div className="flex items-center gap-3.5">
+                    <span
+                      className="w-9 h-9 rounded-lg border flex items-center justify-center font-mono text-xs font-medium"
+                      style={{
+                        backgroundColor: "var(--card-2)",
+                        borderColor: "var(--border-2)",
+                        color: "var(--fg-2)",
+                      }}
                     >
                       {item.code}
-                    </div>
+                    </span>
                     <div>
-                      <div className="font-bold text-sm">{item.name}</div>
-                      <span
-                        className="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full"
-                        style={{
-                          backgroundColor: "var(--card-2)",
-                          color: "var(--secondary)",
-                        }}
-                      >
+                      <div className="font-medium text-sm">{item.name}</div>
+                      <div className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
                         {item.tag}
-                      </span>
+                      </div>
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-base font-extrabold" style={{ color: "var(--green)" }}>
+                    <div className="text-base font-mono font-medium num" style={{ color: "var(--green)" }}>
                       {item.price}
                     </div>
-                    <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                    <div className="text-xs" style={{ color: "var(--muted)" }}>
                       Starting from
                     </div>
                   </div>
@@ -307,53 +306,51 @@ export default function HomePage() {
         </section>
 
         {/* How It Works */}
-        <section id="how-it-works" className="py-16 px-4 sm:px-6 border-t" style={{ borderColor: "var(--border)" }}>
-          <div className="max-w-7xl mx-auto">
-            <div className="text-center max-w-2xl mx-auto mb-12 space-y-2">
-              <span
-                className="text-xs font-bold uppercase tracking-widest"
-                style={{ color: "var(--primary)" }}
-              >
-                Simple Process
+        <section
+          id="how-it-works"
+          className="py-20 px-6 border-b"
+          style={{ borderColor: "var(--border)" }}
+        >
+          <div className="max-w-7xl mx-auto space-y-10">
+            <div className="space-y-2 max-w-xl">
+              <span className="text-xs font-mono" style={{ color: "var(--primary)" }}>
+                Simple process
               </span>
-              <h2 className="text-3xl font-extrabold">How It Works</h2>
-              <p className="text-sm" style={{ color: "var(--muted)" }}>
-                Receive your verification OTP in four quick steps.
+              <h2 className="text-3xl font-medium tracking-[-0.02em]">How it works</h2>
+              <p className="text-sm" style={{ color: "var(--fg-2)" }}>
+                Receive your verification OTP in four steps.
               </p>
             </div>
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 {
-                  step: "1",
-                  title: "Choose Service",
+                  step: "01",
+                  title: "Choose service",
                   desc: "Pick from 2,900+ platforms including Telegram, WhatsApp, Google, and more.",
                 },
                 {
-                  step: "2",
-                  title: "Select Country",
-                  desc: "Compare live delivery stock, operator tiers, and transparent INR/USD/EUR pricing.",
+                  step: "02",
+                  title: "Select country",
+                  desc: "Compare live delivery stock, operator tiers, and transparent INR, USD, or EUR pricing.",
                 },
                 {
-                  step: "3",
-                  title: "Get Your Number",
-                  desc: "Receive your dedicated temporary number instantly with one click.",
+                  step: "03",
+                  title: "Get your number",
+                  desc: "Receive your dedicated temporary number immediately with one click.",
                 },
                 {
-                  step: "4",
+                  step: "04",
                   title: "Receive SMS",
-                  desc: "Watch your OTP arrive live in the dashboard or pushed straight to your webhook.",
+                  desc: "Read your OTP live in the dashboard or pushed straight to your webhook.",
                 },
               ].map((s) => (
                 <div key={s.step} className="risx-card p-5 space-y-3">
-                  <div
-                    className="w-9 h-9 rounded-full flex items-center justify-center font-black text-sm text-white"
-                    style={{ background: "var(--gradient-btn)" }}
-                  >
+                  <div className="text-xs font-mono num" style={{ color: "var(--primary)" }}>
                     {s.step}
                   </div>
-                  <h3 className="font-bold text-base">{s.title}</h3>
-                  <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
+                  <h3 className="font-medium text-base">{s.title}</h3>
+                  <p className="text-sm leading-relaxed" style={{ color: "var(--fg-2)" }}>
                     {s.desc}
                   </p>
                 </div>
@@ -364,64 +361,46 @@ export default function HomePage() {
 
         {/* Security & Privacy */}
         <section
-          className="py-16 px-4 sm:px-6 border-t"
+          className="py-20 px-6 border-b"
           style={{ borderColor: "var(--border)", backgroundColor: "var(--bg-alt)" }}
         >
           <div className="max-w-7xl mx-auto space-y-10">
-            <div className="text-center max-w-2xl mx-auto space-y-2">
-              <span
-                className="text-xs font-bold uppercase tracking-widest"
-                style={{ color: "var(--primary)" }}
-              >
-                Security & Privacy
+            <div className="space-y-2 max-w-xl">
+              <span className="text-xs font-mono" style={{ color: "var(--primary)" }}>
+                Security &amp; privacy
               </span>
-              <h2 className="text-3xl font-extrabold">Why Trust RISX-SMS</h2>
+              <h2 className="text-3xl font-medium tracking-[-0.02em]">Why teams trust RISX-SMS</h2>
             </div>
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 {
                   icon: Lock,
-                  title: "Privacy First",
+                  title: "Privacy first",
                   desc: "Keep your personal phone number completely private and off third-party databases.",
                 },
                 {
                   icon: Coins,
-                  title: "Anonymous Payments",
-                  desc: "Top up via UPI or Cryptocurrency with fast wallet credits and auto-refunds.",
+                  title: "Anonymous payments",
+                  desc: "Top up via UPI or Cryptocurrency with fast wallet credits and automatic refunds.",
                 },
                 {
                   icon: Activity,
-                  title: "99.9% Uptime",
+                  title: "High availability",
                   desc: "Redundant multi-provider SMS routing for reliable, low-latency code delivery.",
                 },
                 {
                   icon: Award,
-                  title: "Verified Provider",
-                  desc: "Compatible REST API, HMAC-SHA256 webhooks, and dedicated support.",
+                  title: "Verified provider",
+                  desc: "Compatible REST API, HMAC-SHA256 webhooks, and responsive support.",
                 },
               ].map((item) => (
                 <div key={item.title} className="risx-card p-5 space-y-3">
-                  <item.icon className="w-6 h-6" style={{ color: "var(--secondary)" }} />
-                  <h3 className="font-bold text-base">{item.title}</h3>
-                  <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
+                  <item.icon className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+                  <h3 className="font-medium text-base">{item.title}</h3>
+                  <p className="text-sm leading-relaxed" style={{ color: "var(--fg-2)" }}>
                     {item.desc}
                   </p>
-                </div>
-              ))}
-            </div>
-
-            <div className="grid sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
-              {[
-                { title: "SSL Secured", sub: "256-bit encryption" },
-                { title: "Verified", sub: "50,000+ users" },
-                { title: "99.9% Uptime", sub: "High availability" },
-              ].map((b) => (
-                <div key={b.title} className="risx-card p-4 text-center">
-                  <div className="font-bold text-sm">{b.title}</div>
-                  <div className="text-xs" style={{ color: "var(--muted)" }}>
-                    {b.sub}
-                  </div>
                 </div>
               ))}
             </div>
@@ -429,46 +408,54 @@ export default function HomePage() {
         </section>
 
         {/* Reviews */}
-        <section id="reviews" className="py-16 px-4 sm:px-6 border-t" style={{ borderColor: "var(--border)" }}>
+        <section id="reviews" className="py-20 px-6 border-b" style={{ borderColor: "var(--border)" }}>
           <div className="max-w-7xl mx-auto space-y-10">
-            <div className="text-center space-y-2">
-              <h2 className="text-3xl font-extrabold">What Our Users Say</h2>
-              <div className="inline-flex items-center gap-2 text-sm font-semibold">
-                <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                <span>4.9/5 Rating Based on 2,500+ reviews</span>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-2">
+                <h2 className="text-3xl font-medium tracking-[-0.02em]">What our users say</h2>
+                <div className="inline-flex items-center gap-2 text-sm num" style={{ color: "var(--fg-2)" }}>
+                  <Star className="w-4 h-4 fill-current" strokeWidth={1.5} style={{ color: "var(--yellow)" }} />
+                  <span>4.9/5 rating based on 2,500+ reviews</span>
+                </div>
               </div>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-5">
+            <div className="grid md:grid-cols-3 gap-4">
               {[
                 {
                   name: "Alex M.",
-                  role: "Automation Developer",
+                  role: "Automation developer",
                   quote:
-                    "Switching to RISX-SMS API took 5 minutes because the /stubs/handler_api.php endpoints match standard formats. Webhooks are super fast.",
+                    "Switching to RISX-SMS API took 5 minutes because the /stubs/handler_api.php endpoints match standard formats. Webhooks are fast.",
                 },
                 {
                   name: "Sarah K.",
-                  role: "QA Engineer",
+                  role: "QA engineer",
                   quote:
-                    "We test signup flows across 15 countries daily. Instant auto-refunds on expired numbers keep our budget completely predictable.",
+                    "We test signup flows across 15 countries daily. Automatic refunds on expired numbers keep our budget completely predictable.",
                 },
                 {
                   name: "Michael R.",
-                  role: "Growth Marketer",
+                  role: "Growth marketer",
                   quote:
                     "Cleanest dashboard I have used—search, operator filter, and sound notifications make managing multiple active OTPs effortless.",
                 },
               ].map((r) => (
-                <div key={r.name} className="risx-card p-6 space-y-3">
-                  <div className="text-amber-400 text-sm">★★★★★</div>
-                  <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
+                <div key={r.name} className="risx-card p-6 flex flex-col justify-between gap-5">
+                  <p className="text-sm leading-relaxed" style={{ color: "var(--fg-2)" }}>
                     “{r.quote}”
                   </p>
-                  <div className="pt-1">
-                    <div className="font-bold text-sm">{r.name}</div>
-                    <div className="text-xs" style={{ color: "var(--muted)" }}>
-                      {r.role}
+                  <div className="pt-3 border-t flex items-center justify-between" style={{ borderColor: "var(--border)" }}>
+                    <div>
+                      <div className="font-medium text-sm">{r.name}</div>
+                      <div className="text-xs" style={{ color: "var(--muted)" }}>
+                        {r.role}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-0.5" style={{ color: "var(--yellow)" }}>
+                      {[0, 1, 2, 3, 4].map((i) => (
+                        <Star key={i} className="w-3.5 h-3.5 fill-current" strokeWidth={1.5} />
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -480,16 +467,16 @@ export default function HomePage() {
         {/* FAQ */}
         <section
           id="faq"
-          className="py-16 px-4 sm:px-6 border-t"
+          className="py-20 px-6 border-b"
           style={{ borderColor: "var(--border)", backgroundColor: "var(--bg-alt)" }}
         >
           <div className="max-w-7xl mx-auto space-y-8">
             <div className="text-center space-y-2">
-              <h2 className="text-3xl font-extrabold">Frequently Asked Questions</h2>
-              <p className="text-sm" style={{ color: "var(--muted)" }}>
-                Quick answers to common questions. Browse our full{" "}
+              <h2 className="text-3xl font-medium tracking-[-0.02em]">Frequently asked questions</h2>
+              <p className="text-sm" style={{ color: "var(--fg-2)" }}>
+                Quick answers to common questions. Browse our{" "}
                 <Link href="/faq" className="underline" style={{ color: "var(--primary)" }}>
-                  Help Center
+                  Help center
                 </Link>{" "}
                 for more.
               </p>
@@ -499,25 +486,44 @@ export default function HomePage() {
         </section>
 
         {/* Bottom CTA */}
-        <section className="py-16 px-4 sm:px-6">
-          <div className="max-w-5xl mx-auto risx-banner rounded-3xl p-8 sm:p-12 text-center text-white space-y-5 shadow-2xl">
-            <h2 className="text-3xl sm:text-4xl font-black">Ready to Get Started?</h2>
-            <p className="text-sm sm:text-base text-white/85 max-w-xl mx-auto">
-              Create your free RISX-SMS account in seconds and start receiving virtual OTPs via web
-              dashboard or API.
-            </p>
-            <div className="flex flex-wrap justify-center gap-3 pt-2">
+        <section className="py-20 px-6">
+          <div className="max-w-5xl mx-auto risx-banner rounded-2xl p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-xl">
+              <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em]">
+                Ready to get started
+              </h2>
+              <p className="text-sm leading-relaxed" style={{ color: "var(--fg-2)" }}>
+                Create a free RISX-SMS account in seconds and start receiving virtual OTPs via web
+                dashboard, Telegram bot, or API.
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-1 text-xs" style={{ color: "var(--muted)" }}>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5" strokeWidth={1.5} style={{ color: "var(--green)" }} />
+                  No credit card required
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5" strokeWidth={1.5} style={{ color: "var(--green)" }} />
+                  Instant activation
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5" strokeWidth={1.5} style={{ color: "var(--green)" }} />
+                  Full refund on undelivered SMS
+                </span>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-3 shrink-0">
               <Link
                 href="/register"
-                className="px-7 py-3 rounded-xl font-bold text-sm bg-white text-slate-900 hover:bg-slate-100 transition-colors"
+                className="risx-btn-primary px-6 h-11 rounded-lg font-medium text-sm inline-flex items-center"
               >
-                Create Free Account
+                Create free account
               </Link>
               <Link
                 href="/docs"
-                className="px-7 py-3 rounded-xl font-bold text-sm border border-white/30 bg-white/10 hover:bg-white/20 transition-colors"
+                className="px-6 h-11 rounded-lg font-medium text-sm border inline-flex items-center transition-colors hover:bg-[var(--card-2)]"
+                style={{ borderColor: "var(--border-2)", color: "var(--fg)" }}
               >
-                Read API Docs
+                Read API docs
               </Link>
             </div>
           </div>

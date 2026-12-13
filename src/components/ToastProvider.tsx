@@ -41,24 +41,25 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium shadow-2xl animate-in fade-in slide-in-from-bottom-2"
+            className="pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-normal"
             style={{
               backgroundColor: "var(--card)",
+              boxShadow: "var(--shadow-float)",
               borderColor:
                 t.type === "success"
                   ? "var(--green)"
                   : t.type === "error"
                   ? "var(--red)"
-                  : "var(--primary)",
+                  : "var(--border-2)",
               color: "var(--fg)",
             }}
           >
             {t.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: "var(--green)" }} />
+              <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} style={{ color: "var(--green)" }} />
             ) : t.type === "error" ? (
-              <AlertCircle className="w-4 h-4 shrink-0" style={{ color: "var(--red)" }} />
+              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} style={{ color: "var(--red)" }} />
             ) : (
-              <Info className="w-4 h-4 shrink-0" style={{ color: "var(--primary)" }} />
+              <Info className="w-4 h-4 shrink-0" strokeWidth={1.5} style={{ color: "var(--primary)" }} />
             )}
             <span className="flex-1">{t.message}</span>
             <button
@@ -66,7 +67,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               className="opacity-60 hover:opacity-100 cursor-pointer"
               aria-label="Close"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
         ))}

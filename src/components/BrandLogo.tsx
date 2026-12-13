@@ -1,17 +1,24 @@
 import Link from "next/link";
-import { Zap } from "lucide-react";
+import { Radio } from "lucide-react";
 
 export function BrandLogo({ href = "/" }: { href?: string }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-2.5 group shrink-0">
+    <Link href={href} className="inline-flex items-center gap-2.5 shrink-0">
       <span
-        className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-lg transition-transform group-hover:scale-105"
-        style={{ background: "var(--gradient-btn)" }}
+        className="w-7 h-7 rounded-lg flex items-center justify-center border"
+        style={{
+          backgroundColor: "var(--card-2)",
+          borderColor: "var(--border-2)",
+          color: "var(--primary)",
+        }}
       >
-        <Zap className="w-5 h-5 fill-current" />
+        <Radio className="w-4 h-4" strokeWidth={1.5} />
       </span>
-      <span className="text-lg font-extrabold tracking-tight" style={{ color: "var(--fg)" }}>
-        RISX<span style={{ color: "var(--primary)" }}>-SMS</span>
+      <span
+        className="text-base font-semibold tracking-tight"
+        style={{ color: "var(--fg)" }}
+      >
+        RISX-SMS
       </span>
     </Link>
   );

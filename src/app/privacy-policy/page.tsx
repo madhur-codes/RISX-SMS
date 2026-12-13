@@ -6,7 +6,7 @@ export default function PrivacyPolicyPage() {
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
       <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6">
-        <h1 className="text-3xl font-black">Privacy Policy</h1>
+        <h1 className="text-3xl font-medium tracking-[-0.02em]">Privacy policy</h1>
         <p className="text-xs" style={{ color: "var(--muted)" }}>Effective Date: March 22, 2026</p>
         <div className="risx-card p-6 space-y-4 text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
           <p>RISX-SMS stores only essential account credentials (name, email, hashed passwords), API keys, wallet transaction logs, and order telemetry required to deliver OTP verification numbers.</p>

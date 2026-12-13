@@ -37,20 +37,22 @@ export function FaqAccordion() {
           >
             <button
               onClick={() => setOpenIdx(isOpen ? null : idx)}
-              className="w-full px-5 py-4 flex items-center justify-between text-left font-semibold text-sm sm:text-base cursor-pointer"
+              className="w-full px-5 py-4 flex items-center justify-between text-left font-medium text-sm sm:text-base cursor-pointer hover:bg-[var(--card-2)] transition-colors"
+              style={{ color: "var(--fg)" }}
             >
               <span>{item.q}</span>
               <ChevronDown
-                className={`w-4 h-4 shrink-0 transition-transform ${
+                className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
                   isOpen ? "rotate-180" : ""
                 }`}
+                strokeWidth={1.5}
                 style={{ color: "var(--muted)" }}
               />
             </button>
             {isOpen && (
               <div
                 className="px-5 pb-4 text-sm leading-relaxed border-t pt-3"
-                style={{ color: "var(--muted)", borderColor: "var(--border)" }}
+                style={{ color: "var(--fg-2)", borderColor: "var(--border)" }}
               >
                 {item.a}
               </div>
@@ -61,10 +63,10 @@ export function FaqAccordion() {
       <div className="text-center pt-4">
         <Link
           href="/contact"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
           style={{ color: "var(--primary)" }}
         >
-          Contact our support team <ArrowRight className="w-4 h-4" />
+          Contact our support team <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
         </Link>
       </div>
     </div>

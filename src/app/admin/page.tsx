@@ -324,20 +324,20 @@ export default function AdminPage() {
   if (forbidden || !data) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="risx-card p-8 max-w-md w-full text-center space-y-4">
-          <Shield className="w-10 h-10 mx-auto" style={{ color: "var(--red)" }} />
-          <h1 className="text-xl font-extrabold">Admin Access Required</h1>
-          <p className="text-sm" style={{ color: "var(--muted)" }}>
-            Please sign in with an administrator account to access this page.
+        <div className="risx-panel p-8 max-w-md w-full text-center space-y-4">
+          <Shield className="w-8 h-8 mx-auto" strokeWidth={1.5} style={{ color: "var(--red)" }} />
+          <h1 className="text-xl font-medium">Admin access required</h1>
+          <p className="text-sm" style={{ color: "var(--fg-2)" }}>
+            Sign in with an administrator account to access this page.
           </p>
           <div className="flex justify-center gap-3">
-            <Link href="/login" className="risx-btn-primary px-5 py-2 rounded-xl text-sm font-bold">
-              Log In
+            <Link href="/login" className="risx-btn-primary px-5 h-9 rounded-lg text-sm font-medium inline-flex items-center">
+              Log in
             </Link>
             <Link
               href="/dashboard"
-              className="px-5 py-2 rounded-xl border text-sm font-semibold"
-              style={{ borderColor: "var(--border)" }}
+              className="px-5 h-9 rounded-lg border text-sm font-medium inline-flex items-center hover:bg-[var(--card-2)]"
+              style={{ borderColor: "var(--border-2)" }}
             >
               Dashboard
             </Link>
@@ -358,73 +358,63 @@ export default function AdminPage() {
           borderColor: "var(--border)",
         }}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <BrandLogo href="/" />
-            <span
-              className="px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1"
-              style={{
-                backgroundColor: "color-mix(in srgb, var(--primary) 18%, transparent)",
-                color: "var(--primary)",
-              }}
-            >
-              <Shield className="w-3.5 h-3.5" /> Admin Control Panel
+            <span className="text-xs font-mono" style={{ color: "var(--primary)" }}>
+              · Admin control
             </span>
           </div>
           <Link
             href="/dashboard"
-            className="px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5"
+            className="px-3.5 h-8 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[var(--card-2)]"
             style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to Dashboard
+            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} /> Back to dashboard
           </Link>
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8 space-y-6">
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
           {[
-            { label: "Total Users", value: data.stats.totalUsers },
-            { label: "Pending Deposits", value: data.stats.pendingDeposits },
-            { label: "Paid Orders", value: data.stats.paidOrders },
-            { label: "Gross Revenue", value: `₹${data.stats.grossRevenue.toFixed(2)}` },
-            { label: "Est. Profit Margin", value: `₹${netProfit.toFixed(2)}` },
+            { label: "Total users", value: data.stats.totalUsers },
+            { label: "Pending deposits", value: data.stats.pendingDeposits },
+            { label: "Paid orders", value: data.stats.paidOrders },
+            { label: "Gross revenue", value: `₹${data.stats.grossRevenue.toFixed(2)}` },
+            { label: "Est. profit margin", value: `₹${netProfit.toFixed(2)}` },
           ].map((s) => (
             <div key={s.label} className="risx-card p-4">
               <div className="text-xs" style={{ color: "var(--muted)" }}>
                 {s.label}
               </div>
-              <div className="text-xl font-black mt-1">{s.value}</div>
+              <div className="text-xl font-mono font-medium mt-1 num">{s.value}</div>
             </div>
           ))}
         </div>
 
         {/* Upstream SastaSMS API & Pricing */}
-        <div className="risx-card p-6 space-y-5">
+        <div className="risx-panel p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Key className="w-5 h-5" style={{ color: "var(--primary)" }} />
-              <h2 className="text-lg font-extrabold">Upstream SastaSMS API & Pricing</h2>
+              <Key className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+              <h2 className="text-base font-medium">Upstream API &amp; pricing</h2>
             </div>
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex items-center gap-3 text-xs font-mono">
               <span
-                className="px-2.5 py-1 rounded-full font-bold"
                 style={{
-                  backgroundColor: data.config.hasUpstreamApiKey
-                    ? "color-mix(in srgb, var(--green) 16%, transparent)"
-                    : "color-mix(in srgb, var(--yellow) 16%, transparent)",
                   color: data.config.hasUpstreamApiKey ? "var(--green)" : "var(--yellow)",
                 }}
               >
                 {data.config.hasUpstreamApiKey
-                  ? `Key Configured (${data.config.upstreamApiKeyMasked})`
-                  : "No Upstream Key Set"}
+                  ? `Key set (${data.config.upstreamApiKeyMasked})`
+                  : "No upstream key"}
               </span>
               {data.upstreamBalance && (
-                <span className="font-bold">
+                <span className="num">
                   {data.upstreamBalance.ok
-                    ? `Upstream Balance: ₹${Number(data.upstreamBalance.balance).toFixed(2)}`
+                    ? `Balance ₹${Number(data.upstreamBalance.balance).toFixed(2)}`
                     : `Error: ${data.upstreamBalance.error}`}
                 </span>
               )}
@@ -433,35 +423,35 @@ export default function AdminPage() {
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
-                Upstream API Endpoint
+              <label className="text-xs font-medium" style={{ color: "var(--fg-2)" }}>
+                Upstream API endpoint
               </label>
               <input
                 type="url"
                 value={upstreamApiUrl}
                 onChange={(e) => setUpstreamApiUrl(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border text-sm font-mono"
+                className="w-full px-3.5 h-10 rounded-lg border text-sm font-mono"
                 style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
-                SastaSMS API Key (leave blank to keep current)
+              <label className="text-xs font-medium" style={{ color: "var(--fg-2)" }}>
+                SastaSMS API key (leave blank to keep current)
               </label>
               <input
                 type="password"
                 value={upstreamApiKey}
                 onChange={(e) => setUpstreamApiKey(e.target.value)}
-                placeholder="Paste your SastaSMS api_key (stp_...)"
-                className="w-full px-3.5 py-2 rounded-xl border text-sm font-mono"
+                placeholder="Paste your SastaSMS api_key"
+                className="w-full px-3.5 h-10 rounded-lg border text-sm font-mono"
                 style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
-                Reseller Markup (%) — WhatsApp &amp; Telegram only
+              <label className="text-xs font-medium" style={{ color: "var(--fg-2)" }}>
+                Reseller markup (%) — WhatsApp &amp; Telegram only
               </label>
               <input
                 type="number"
@@ -469,15 +459,15 @@ export default function AdminPage() {
                 min={0}
                 value={markupPercent}
                 onChange={(e) => setMarkupPercent(Number(e.target.value))}
-                className="w-full px-3.5 py-2 rounded-xl border text-sm"
+                className="w-full px-3.5 h-10 rounded-lg border text-sm font-mono num"
                 style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
-                  Min Markup (₹)
+                <label className="text-xs font-medium" style={{ color: "var(--fg-2)" }}>
+                  Min markup (₹)
                 </label>
                 <input
                   type="number"
@@ -485,13 +475,13 @@ export default function AdminPage() {
                   min={0}
                   value={minMarkupInr}
                   onChange={(e) => setMinMarkupInr(Number(e.target.value))}
-                  className="w-full px-3.5 py-2 rounded-xl border text-sm"
+                  className="w-full px-3.5 h-10 rounded-lg border text-sm font-mono num"
                   style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
-                  Affiliate Rate (%)
+                <label className="text-xs font-medium" style={{ color: "var(--fg-2)" }}>
+                  Affiliate rate (%)
                 </label>
                 <input
                   type="number"
@@ -499,47 +489,47 @@ export default function AdminPage() {
                   min={0}
                   value={affiliatePercent}
                   onChange={(e) => setAffiliatePercent(Number(e.target.value))}
-                  className="w-full px-3.5 py-2 rounded-xl border text-sm"
+                  className="w-full px-3.5 h-10 rounded-lg border text-sm font-mono num"
                   style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
-                UPI ID (shown in Deposit Modal)
+              <label className="text-xs font-medium" style={{ color: "var(--fg-2)" }}>
+                UPI ID (shown in deposit modal)
               </label>
               <input
                 type="text"
                 value={upiId}
                 onChange={(e) => setUpiId(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border text-sm"
+                className="w-full px-3.5 h-10 rounded-lg border text-sm font-mono"
                 style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
-                Crypto USDT (TRC20) Address
+              <label className="text-xs font-medium" style={{ color: "var(--fg-2)" }}>
+                Crypto USDT (TRC20) address
               </label>
               <input
                 type="text"
                 value={cryptoAddress}
                 onChange={(e) => setCryptoAddress(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border text-sm font-mono"
+                className="w-full px-3.5 h-10 rounded-lg border text-sm font-mono"
                 style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
               />
             </div>
 
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
-                Service Notices JSON (e.g. {`{"tg": "Use Telegram X for best delivery"}`})
+              <label className="text-xs font-medium" style={{ color: "var(--fg-2)" }}>
+                Service notices JSON
               </label>
               <textarea
                 rows={2}
                 value={serviceNoticesJson}
                 onChange={(e) => setServiceNoticesJson(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border text-xs font-mono"
+                className="w-full p-3.5 rounded-lg border text-xs font-mono"
                 style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
               />
             </div>
@@ -549,78 +539,77 @@ export default function AdminPage() {
             <button
               disabled={saving}
               onClick={() => saveConfig(false)}
-              className="risx-btn-primary px-5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="risx-btn-primary px-5 h-9 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Save className="w-4 h-4" /> Save Configuration
+              <Save className="w-3.5 h-3.5" strokeWidth={1.5} /> Save configuration
             </button>
             <button
               disabled={saving}
               onClick={() => saveConfig(true)}
-              className="px-5 py-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-              style={{ borderColor: "var(--border)", backgroundColor: "var(--card-2)" }}
+              className="px-5 h-9 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--card-hover)]"
+              style={{ borderColor: "var(--border-2)", backgroundColor: "var(--card-2)" }}
             >
-              <RefreshCw className="w-4 h-4" /> Save & Test Upstream Balance
+              <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} /> Save &amp; test balance
             </button>
           </div>
         </div>
 
         {/* Telegram Bot Configuration */}
-        <div className="risx-card p-6 space-y-5">
+        <div className="risx-panel p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Send className="w-5 h-5" style={{ color: "var(--primary)" }} />
-              <h2 className="text-lg font-extrabold">Telegram Bot</h2>
+              <Send className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+              <h2 className="text-base font-medium">Telegram bot</h2>
             </div>
             <span
-              className="px-2.5 py-1 rounded-full text-xs font-bold"
+              className="text-xs font-mono"
               style={{
-                backgroundColor: data.config.hasTelegramBotToken
-                  ? "color-mix(in srgb, var(--green) 16%, transparent)"
-                  : "color-mix(in srgb, var(--yellow) 16%, transparent)",
                 color: data.config.hasTelegramBotToken ? "var(--green)" : "var(--yellow)",
               }}
             >
               {data.config.hasTelegramBotToken
-                ? `Bot Token Set (${data.config.telegramBotTokenMasked})`
-                : "Bot Token Not Set"}
+                ? `Token set (${data.config.telegramBotTokenMasked})`
+                : "Bot token not set"}
             </span>
           </div>
 
-          <p className="text-xs" style={{ color: "var(--muted)" }}>
-            Create a bot via @BotFather, paste the token below, add your numeric Telegram ID (send <code>/myid</code> to your bot to check), and click <b>Save &amp; Register Webhook</b> on your HTTPS Vercel domain.
+          <p className="text-xs leading-relaxed" style={{ color: "var(--fg-2)" }}>
+            Create a bot via @BotFather, paste the token below, add your numeric Telegram ID (send{" "}
+            <code className="font-mono">/myid</code> to your bot to check), and click Save &amp;
+            register webhook on your HTTPS domain.
           </p>
 
           <div className="grid sm:grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
-                Bot Token (leave blank to keep current)
+              <label className="text-xs font-medium" style={{ color: "var(--fg-2)" }}>
+                Bot token (leave blank to keep current)
               </label>
               <input
                 type="password"
                 value={telegramBotToken}
                 onChange={(e) => setTelegramBotToken(e.target.value)}
-                placeholder="123456:ABC-DEF..."
-                className="w-full px-3.5 py-2 rounded-xl border text-sm font-mono"
+                placeholder="123456:ABC-DEF"
+                className="w-full px-3.5 h-10 rounded-lg border text-sm font-mono"
                 style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
-                Bot Username (for referral links)
+              <label className="text-xs font-medium" style={{ color: "var(--fg-2)" }}>
+                Bot username
               </label>
               <input
                 type="text"
                 value={telegramBotUsername}
                 onChange={(e) => setTelegramBotUsername(e.target.value)}
                 placeholder="RISXSMSBot"
-                className="w-full px-3.5 py-2 rounded-xl border text-sm"
+                className="w-full px-3.5 h-10 rounded-lg border text-sm"
                 style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
+              <label className="text-xs font-medium" style={{ color: "var(--fg-2)" }}>
                 Admin Telegram IDs (comma-separated)
               </label>
               <input
@@ -628,7 +617,7 @@ export default function AdminPage() {
                 value={telegramAdminIds}
                 onChange={(e) => setTelegramAdminIds(e.target.value)}
                 placeholder="123456789, 987654321"
-                className="w-full px-3.5 py-2 rounded-xl border text-sm font-mono"
+                className="w-full px-3.5 h-10 rounded-lg border text-sm font-mono"
                 style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
               />
             </div>
@@ -638,31 +627,31 @@ export default function AdminPage() {
             <button
               disabled={savingTelegram}
               onClick={() => saveTelegramBot(false)}
-              className="px-5 py-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-              style={{ borderColor: "var(--border)", backgroundColor: "var(--card-2)" }}
+              className="px-5 h-9 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--card-hover)]"
+              style={{ borderColor: "var(--border-2)", backgroundColor: "var(--card-2)" }}
             >
-              <Save className="w-4 h-4" /> Save Bot Settings
+              <Save className="w-3.5 h-3.5" strokeWidth={1.5} /> Save bot settings
             </button>
             <button
               disabled={savingTelegram}
               onClick={() => saveTelegramBot(true)}
-              className="risx-btn-primary px-5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="risx-btn-primary px-5 h-9 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Send className="w-4 h-4" /> Save & Register Webhook
+              <Send className="w-3.5 h-3.5" strokeWidth={1.5} /> Save &amp; register webhook
             </button>
           </div>
         </div>
 
         {/* Deposit Requests */}
-        <div className="risx-card p-6 space-y-4">
+        <div className="risx-panel p-6 space-y-4">
           <div className="flex items-center gap-2">
-            <Wallet className="w-5 h-5" style={{ color: "var(--secondary)" }} />
-            <h2 className="text-lg font-extrabold">Deposit Requests</h2>
+            <Wallet className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+            <h2 className="text-base font-medium">Deposit requests</h2>
           </div>
 
           {data.deposits.length === 0 ? (
             <div className="text-sm py-4" style={{ color: "var(--muted)" }}>
-              No deposit requests submitted yet.
+              No deposit requests submitted yet
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -672,11 +661,11 @@ export default function AdminPage() {
                   className="risx-card-2 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
                   <div>
-                    <div className="font-bold text-sm">
+                    <div className="font-medium text-sm num">
                       {d.user.name} ({d.user.email}) — ₹{d.amount.toFixed(2)} via {d.method}
                     </div>
-                    <div style={{ color: "var(--muted)" }}>
-                      Ref: <code className="font-mono">{d.referenceCode}</code> ·{" "}
+                    <div className="font-mono" style={{ color: "var(--muted)" }}>
+                      Ref <code>{d.referenceCode}</code> ·{" "}
                       {new Date(d.createdAt).toLocaleString()}
                     </div>
                   </div>
@@ -685,27 +674,21 @@ export default function AdminPage() {
                       <>
                         <button
                           onClick={() => handleDeposit(d.id, "APPROVE")}
-                          className="px-3 py-1.5 rounded-lg font-bold inline-flex items-center gap-1 cursor-pointer"
-                          style={{
-                            backgroundColor: "color-mix(in srgb, var(--green) 18%, transparent)",
-                            color: "var(--green)",
-                          }}
+                          className="px-3 h-8 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--card)]"
+                          style={{ borderColor: "var(--green)", color: "var(--green)" }}
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                          <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} /> Approve
                         </button>
                         <button
                           onClick={() => handleDeposit(d.id, "REJECT")}
-                          className="px-3 py-1.5 rounded-lg font-bold inline-flex items-center gap-1 cursor-pointer"
-                          style={{
-                            backgroundColor: "color-mix(in srgb, var(--red) 18%, transparent)",
-                            color: "var(--red)",
-                          }}
+                          className="px-3 h-8 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--card)]"
+                          style={{ borderColor: "var(--red)", color: "var(--red)" }}
                         >
-                          <XCircle className="w-3.5 h-3.5" /> Reject
+                          <XCircle className="w-3.5 h-3.5" strokeWidth={1.5} /> Reject
                         </button>
                       </>
                     ) : (
-                      <span className="font-bold">{d.status}</span>
+                      <span className="font-mono font-medium">{d.status}</span>
                     )}
                   </div>
                 </div>
@@ -716,10 +699,10 @@ export default function AdminPage() {
 
         {/* Gift Codes & Users */}
         <div className="grid lg:grid-cols-2 gap-6">
-          <div className="risx-card p-6 space-y-4">
+          <div className="risx-panel p-6 space-y-4">
             <div className="flex items-center gap-2">
-              <Gift className="w-5 h-5" style={{ color: "var(--primary)" }} />
-              <h2 className="text-lg font-extrabold">Gift Codes</h2>
+              <Gift className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+              <h2 className="text-base font-medium">Gift codes</h2>
             </div>
 
             <form onSubmit={createGiftCode} className="grid grid-cols-3 gap-2">
@@ -729,7 +712,7 @@ export default function AdminPage() {
                 placeholder="CODE50"
                 value={newGiftCode}
                 onChange={(e) => setNewGiftCode(e.target.value)}
-                className="px-3 py-2 rounded-xl border text-xs uppercase"
+                className="px-3 h-9 rounded-lg border text-xs font-mono uppercase"
                 style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
               />
               <input
@@ -739,10 +722,10 @@ export default function AdminPage() {
                 placeholder="Amount ₹"
                 value={newGiftAmount}
                 onChange={(e) => setNewGiftAmount(Number(e.target.value))}
-                className="px-3 py-2 rounded-xl border text-xs"
+                className="px-3 h-9 rounded-lg border text-xs font-mono num"
                 style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
               />
-              <button type="submit" className="risx-btn-primary rounded-xl text-xs font-bold cursor-pointer">
+              <button type="submit" className="risx-btn-primary h-9 rounded-lg text-xs font-medium cursor-pointer num">
                 Create ({newGiftMaxUses} max)
               </button>
             </form>
@@ -751,17 +734,17 @@ export default function AdminPage() {
               {data.giftCodes.map((g) => (
                 <div
                   key={g.id}
-                  className="risx-card-2 p-3 flex items-center justify-between text-xs"
+                  className="risx-card-2 p-3 flex items-center justify-between text-xs font-mono num"
                 >
                   <div>
-                    <code className="font-mono font-bold">{g.code}</code> · ₹{g.amount.toFixed(2)} ·{" "}
+                    <code className="font-medium">{g.code}</code> · ₹{g.amount.toFixed(2)} ·{" "}
                     <span style={{ color: "var(--muted)" }}>
                       {g.usedCount}/{g.maxUses} used
                     </span>
                   </div>
                   <button
                     onClick={() => toggleGiftCode(g.id)}
-                    className="px-2.5 py-1 rounded border font-bold cursor-pointer"
+                    className="px-2.5 h-7 rounded border font-medium cursor-pointer hover:bg-[var(--card)]"
                     style={{
                       borderColor: "var(--border)",
                       color: g.active ? "var(--green)" : "var(--red)",
@@ -774,10 +757,10 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <div className="risx-card p-6 space-y-4">
+          <div className="risx-panel p-6 space-y-4">
             <div className="flex items-center gap-2">
-              <Users className="w-5 h-5" style={{ color: "var(--secondary)" }} />
-              <h2 className="text-lg font-extrabold">Users & Manual Credit</h2>
+              <Users className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+              <h2 className="text-base font-medium">Users &amp; manual credit</h2>
             </div>
             <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
               {data.users.map((u) => (
@@ -786,12 +769,12 @@ export default function AdminPage() {
                   className="risx-card-2 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                 >
                   <div>
-                    <div className="font-bold">
-                      {u.name} <span style={{ color: "var(--muted)" }}>({u.role})</span>
+                    <div className="font-medium">
+                      {u.name} <span className="font-mono" style={{ color: "var(--muted)" }}>({u.role})</span>
                     </div>
-                    <div style={{ color: "var(--muted)" }}>
+                    <div className="font-mono num" style={{ color: "var(--muted)" }}>
                       {u.email} · {u._count.orders} orders ·{" "}
-                      <strong style={{ color: "var(--green)" }}>₹{u.balance.toFixed(2)}</strong>
+                      <span style={{ color: "var(--green)" }}>₹{u.balance.toFixed(2)}</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -802,12 +785,12 @@ export default function AdminPage() {
                       onChange={(e) =>
                         setCreditInputs((p) => ({ ...p, [u.id]: e.target.value }))
                       }
-                      className="w-20 px-2 py-1 rounded-lg border text-xs"
+                      className="w-20 px-2 h-8 rounded-lg border text-xs font-mono num"
                       style={{ backgroundColor: "var(--card)", borderColor: "var(--border)", color: "var(--fg)" }}
                     />
                     <button
                       onClick={() => handleCreditUser(u.id)}
-                      className="px-2.5 py-1 rounded-lg border font-bold cursor-pointer"
+                      className="px-2.5 h-8 rounded-lg border text-xs font-medium cursor-pointer hover:bg-[var(--card-hover)]"
                       style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
                     >
                       Apply

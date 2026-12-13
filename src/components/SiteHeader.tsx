@@ -14,70 +14,76 @@ export function SiteHeader({ loggedIn = false }: { loggedIn?: boolean }) {
     <header
       className="sticky top-0 z-40 border-b backdrop-blur-md"
       style={{
-        backgroundColor: "color-mix(in srgb, var(--bg) 85%, transparent)",
+        backgroundColor: "color-mix(in srgb, var(--bg) 88%, transparent)",
         borderColor: "var(--border)",
       }}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <BrandLogo href="/" />
+      <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
+        <div className="flex items-center gap-8">
+          <BrandLogo href="/" />
 
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
-          <Link
-            href="/#services"
-            className="transition-colors hover:opacity-80"
-            style={{ color: "var(--muted)" }}
-          >
-            Pricing
-          </Link>
-          <Link
-            href="/docs"
-            className="transition-colors hover:opacity-80"
-            style={{ color: "var(--muted)" }}
-          >
-            API
-          </Link>
-          <Link
-            href="/faq"
-            className="transition-colors hover:opacity-80"
-            style={{ color: "var(--muted)" }}
-          >
-            FAQ
-          </Link>
-          <Link
-            href="/#reviews"
-            className="transition-colors hover:opacity-80"
-            style={{ color: "var(--muted)" }}
-          >
-            Reviews
-          </Link>
-          <Link
-            href="/affiliate"
-            className="transition-colors hover:opacity-80"
-            style={{ color: "var(--muted)" }}
-          >
-            Affiliate
-          </Link>
-        </nav>
+          <nav className="hidden md:flex items-center gap-6 text-sm font-normal">
+            <Link
+              href="/#services"
+              className="transition-colors hover:text-[var(--fg)]"
+              style={{ color: "var(--muted)" }}
+            >
+              Pricing
+            </Link>
+            <Link
+              href="/docs"
+              className="transition-colors hover:text-[var(--fg)]"
+              style={{ color: "var(--muted)" }}
+            >
+              API
+            </Link>
+            <Link
+              href="/faq"
+              className="transition-colors hover:text-[var(--fg)]"
+              style={{ color: "var(--muted)" }}
+            >
+              FAQ
+            </Link>
+            <Link
+              href="/#reviews"
+              className="transition-colors hover:text-[var(--fg)]"
+              style={{ color: "var(--muted)" }}
+            >
+              Reviews
+            </Link>
+            <Link
+              href="/affiliate"
+              className="transition-colors hover:text-[var(--fg)]"
+              style={{ color: "var(--muted)" }}
+            >
+              Affiliate
+            </Link>
+          </nav>
+        </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <button
             onClick={toggleTheme}
-            className="w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer hover:bg-[var(--card-2)]"
             style={{
               backgroundColor: "var(--card)",
               borderColor: "var(--border)",
-              color: "var(--fg)",
+              color: "var(--fg-2)",
             }}
             aria-label="Toggle light/dark mode"
-            title="Toggle light/dark mode"
+            title="Toggle theme"
           >
-            {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {theme === "dark" ? (
+              <Sun className="w-4 h-4" strokeWidth={1.5} />
+            ) : (
+              <Moon className="w-4 h-4" strokeWidth={1.5} />
+            )}
           </button>
 
           {loggedIn ? (
             <Link
               href="/dashboard"
-              className="risx-btn-primary px-4 py-2 rounded-lg text-sm font-semibold"
+              className="risx-btn-primary px-4 h-9 rounded-lg text-sm font-medium inline-flex items-center"
             >
               Dashboard
             </Link>
@@ -85,45 +91,49 @@ export function SiteHeader({ loggedIn = false }: { loggedIn?: boolean }) {
             <>
               <Link
                 href="/login"
-                className="hidden sm:inline-flex px-4 py-2 rounded-lg text-sm font-semibold border transition-colors"
-                style={{
-                  backgroundColor: "var(--card)",
-                  borderColor: "var(--border)",
-                  color: "var(--fg)",
-                }}
+                className="hidden sm:inline-flex px-2 h-9 items-center text-sm font-normal transition-colors hover:text-[var(--fg)]"
+                style={{ color: "var(--fg-2)" }}
               >
-                Log In
+                Log in
               </Link>
               <Link
                 href="/register"
-                className="risx-btn-primary px-4 py-2 rounded-lg text-sm font-semibold"
+                className="risx-btn-primary px-4 h-9 rounded-lg text-sm font-medium inline-flex items-center"
               >
-                Sign Up
+                Get started
               </Link>
             </>
           )}
 
           <button
             onClick={() => setOpen(!open)}
-            className="md:hidden w-9 h-9 rounded-lg border flex items-center justify-center"
-            style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
+            className="md:hidden w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer"
+            style={{
+              borderColor: "var(--border)",
+              backgroundColor: "var(--card)",
+              color: "var(--fg-2)",
+            }}
             aria-label="Menu"
           >
-            {open ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            {open ? (
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            ) : (
+              <Menu className="w-4 h-4" strokeWidth={1.5} />
+            )}
           </button>
         </div>
       </div>
 
       {open && (
         <div
-          className="md:hidden border-t px-4 py-4 flex flex-col gap-3 text-sm font-medium"
-          style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)" }}
+          className="md:hidden border-t px-6 py-4 flex flex-col gap-3 text-sm"
+          style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)", color: "var(--fg-2)" }}
         >
           <Link href="/#services" onClick={() => setOpen(false)}>
             Pricing
           </Link>
           <Link href="/docs" onClick={() => setOpen(false)}>
-            API Docs
+            API docs
           </Link>
           <Link href="/faq" onClick={() => setOpen(false)}>
             FAQ
@@ -135,8 +145,8 @@ export function SiteHeader({ loggedIn = false }: { loggedIn?: boolean }) {
             Contact
           </Link>
           {!loggedIn && (
-            <Link href="/login" onClick={() => setOpen(false)}>
-              Log In
+            <Link href="/login" onClick={() => setOpen(false)} style={{ color: "var(--fg)" }}>
+              Log in
             </Link>
           )}
         </div>
