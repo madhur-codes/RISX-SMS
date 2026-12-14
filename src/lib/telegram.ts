@@ -150,6 +150,64 @@ export async function editTelegramMessage(
   );
 }
 
+export async function sendTelegramPhoto(
+  chatId: number | string,
+  photoBuffer: Buffer,
+  filename: string,
+  caption: string,
+  options: {
+    replyMarkup?: InlineKeyboardMarkup | ReplyKeyboardMarkup | { remove_keyboard: true };
+    tokenOverride?: string;
+  } = {}
+): Promise<{ ok: true; result: TelegramMessage } | { ok: false; description: string }> {
+  const cfg = await getSystemConfig();
+  const token = (options.tokenOverride ?? cfg.effectiveTelegramBotToken).trim();
+  if (!token) {
+    return { ok: false, description: "Telegram Bot Token is not configured" };
+  }
+
+  try {
+    const form = new FormData();
+    form.append("chat_id", String(chatId));
+    form.append("caption", caption);
+    form.append("parse_mode", "HTML");
+    if (options.replyMarkup) {
+      form.append("reply_markup", JSON.stringify(options.replyMarkup));
+    }
+    form.append("photo", new Blob([new Uint8Array(photoBuffer)], { type: "image/png" }), filename);
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+      method: "POST",
+      body: form,
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+
+    const json = (await res.json()) as {
+      ok: boolean;
+      result?: TelegramMessage;
+      description?: string;
+    };
+
+    if (!json.ok) {
+      return {
+        ok: false,
+        description: json.description || `Telegram HTTP ${res.status}`,
+      };
+    }
+
+    return { ok: true, result: json.result as TelegramMessage };
+  } catch (err) {
+    return {
+      ok: false,
+      description: err instanceof Error ? err.message : "Telegram API unreachable",
+    };
+  }
+}
+
 export async function answerCallbackQuery(
   callbackQueryId: string,
   text?: string,

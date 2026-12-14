@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { X, Copy, Volume2, Wallet, Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import { X, Copy, Volume2, Wallet, Check, Download, ExternalLink, QrCode } from "lucide-react";
 import { formatMoney } from "@/lib/currency";
+import { buildUpiPaymentUri, generateQrDataUrl } from "@/lib/payment-qr";
 import { useToast } from "@/components/ToastProvider";
 import type { DashboardUser, PublicConfig } from "./types";
 
@@ -27,12 +29,43 @@ export function DepositModal({
   const [referenceCode, setReferenceCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [qrState, setQrState] = useState<{ payload: string; dataUrl: string }>({
+    payload: "",
+    dataUrl: "",
+  });
+
+  const validAmount = Number.isFinite(amount) && amount >= 20 && amount <= 50000;
+  const fee = method === "CRYPTO" && Number.isFinite(amount) ? Math.round(amount * config.cryptoFeePercent) / 100 : 0;
+  const totalPayable = Number.isFinite(amount) ? amount + fee : 0;
+  const targetAddress = method === "UPI" ? config.upiId : config.cryptoAddress;
+
+  const qrPayload = !open || !validAmount || !targetAddress
+    ? ""
+    : method === "UPI"
+      ? buildUpiPaymentUri({
+          upiId: config.upiId,
+          payeeName: config.siteName || "RISX-SMS",
+          amount: totalPayable,
+          note: config.upiNote || `Wallet deposit INR ${totalPayable.toFixed(2)}`,
+        })
+      : config.cryptoAddress;
+
+  useEffect(() => {
+    if (!qrPayload) return;
+    let active = true;
+    generateQrDataUrl(qrPayload)
+      .then((dataUrl) => {
+        if (active) setQrState({ payload: qrPayload, dataUrl });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [qrPayload]);
+
+  const qrDataUrl = qrPayload && qrState.payload === qrPayload ? qrState.dataUrl : "";
 
   if (!open) return null;
-
-  const fee = method === "CRYPTO" ? Math.round(amount * config.cryptoFeePercent) / 100 : 0;
-  const totalPayable = amount + fee;
-  const targetAddress = method === "UPI" ? config.upiId : config.cryptoAddress;
 
   async function copyAddr() {
     await navigator.clipboard.writeText(targetAddress);
@@ -117,35 +150,6 @@ export function DepositModal({
           </button>
         </div>
 
-        <div className="risx-card-2 p-3.5 space-y-2">
-          <div className="text-xs" style={{ color: "var(--muted)" }}>
-            {method === "UPI" ? "Send UPI payment to" : "Send USDT (TRC20) to"}
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <code className="text-sm font-mono truncate" style={{ color: "var(--accent-text)" }}>
-              {targetAddress}
-            </code>
-            <button
-              type="button"
-              onClick={copyAddr}
-              className="px-2.5 h-8 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 hover:bg-[var(--card-hover)]"
-              style={{ borderColor: "var(--border-2)", backgroundColor: "var(--card)" }}
-            >
-              {copied ? (
-                <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
-              ) : (
-                <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
-              )}
-              Copy
-            </button>
-          </div>
-          {method === "UPI" && config.upiNote && (
-            <p className="text-xs" style={{ color: "var(--muted)" }}>
-              {config.upiNote}
-            </p>
-          )}
-        </div>
-
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <label className="text-xs font-medium" style={{ color: "var(--fg-2)" }}>
@@ -174,11 +178,91 @@ export function DepositModal({
               max={50000}
               step="1"
               required
-              value={amount}
-              onChange={(e) => setAmount(Number(e.target.value))}
+              value={Number.isFinite(amount) ? amount : ""}
+              onChange={(e) => setAmount(e.target.value === "" ? NaN : Number(e.target.value))}
               className="w-full px-3.5 h-10 rounded-lg border text-sm font-mono num outline-none"
               style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
             />
+          </div>
+
+          <div className="risx-card-2 p-4 space-y-3">
+            {validAmount && qrDataUrl ? (
+              <div className="flex flex-col sm:flex-row items-center gap-4">
+                <div className="bg-white p-2.5 rounded-lg border shrink-0" style={{ borderColor: "var(--border)" }}>
+                  <Image
+                    src={qrDataUrl}
+                    alt={`${method} payment QR for ₹${totalPayable.toFixed(2)}`}
+                    width={156}
+                    height={156}
+                    unoptimized
+                    className="block rounded"
+                  />
+                </div>
+                <div className="flex-1 min-w-0 space-y-2.5 text-center sm:text-left w-full">
+                  <div>
+                    <div className="text-xs" style={{ color: "var(--muted)" }}>
+                      {method === "UPI" ? "Scan with any UPI app" : "Scan USDT (TRC20) address"}
+                    </div>
+                    <div className="text-base font-medium font-mono num mt-0.5">
+                      Pay ₹{totalPayable.toFixed(2)}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border" style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}>
+                    <code className="text-xs font-mono truncate" style={{ color: "var(--accent-text)" }}>
+                      {targetAddress}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={copyAddr}
+                      className="text-xs font-medium inline-flex items-center gap-1 cursor-pointer shrink-0 hover:opacity-80"
+                      style={{ color: "var(--fg-2)" }}
+                    >
+                      {copied ? (
+                        <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      )}
+                      Copy
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                    {method === "UPI" && (
+                      <a
+                        href={qrPayload}
+                        className="px-2.5 h-8 rounded-lg text-xs font-medium inline-flex items-center gap-1.5"
+                        style={{ backgroundColor: "var(--primary)", color: "#ffffff" }}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        Open UPI app
+                      </a>
+                    )}
+                    <a
+                      href={qrDataUrl}
+                      download={`risx-${method.toLowerCase()}-qr-${totalPayable.toFixed(0)}.png`}
+                      className="px-2.5 h-8 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[var(--card-hover)]"
+                      style={{ borderColor: "var(--border-2)", backgroundColor: "var(--card)" }}
+                    >
+                      <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      Save QR
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="py-4 flex flex-col items-center gap-2 text-center text-xs" style={{ color: "var(--muted)" }}>
+                <QrCode className="w-5 h-5" strokeWidth={1.5} />
+                <span>
+                  {!targetAddress
+                    ? `${method} payment address is not configured yet`
+                    : "Enter an amount between ₹20 and ₹50,000 to generate a custom payment QR"}
+                </span>
+              </div>
+            )}
+            {method === "UPI" && config.upiNote && (
+              <p className="text-xs" style={{ color: "var(--muted)" }}>
+                {config.upiNote}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">

@@ -4,6 +4,7 @@ import { getSystemConfig, parseServiceNotices } from "./config";
 import { generateApiKey, generateReferralCode, hashPassword } from "./auth";
 import { round2 } from "./currency";
 import { awardDepositReferralCommission } from "./affiliate";
+import { buildUpiPaymentUri, generateQrPngBuffer } from "./payment-qr";
 import {
   fetchServiceCountryOffers,
   fetchUpstreamBalance,
@@ -26,6 +27,7 @@ import {
   notifyUserDepositResult,
   ReplyKeyboardMarkup,
   sendTelegramMessage,
+  sendTelegramPhoto,
   TelegramCallbackQuery,
   TelegramMessage,
   TelegramUpdate,
@@ -1031,45 +1033,81 @@ async function handleStatefulInput(
       amount,
     });
 
+    const replyMarkup: InlineKeyboardMarkup = {
+      inline_keyboard: [[{ text: "❌ Cancel", callback_data: "state:cancel" }]],
+    };
+
     if (state.method === "UPI") {
-      await sendTelegramMessage(
-        chatId,
-        [
-          `📲 <b>UPI Payment Instructions</b>`,
-          ``,
-          `💰 Amount to Pay: <b>₹${amount.toFixed(2)}</b>`,
-          `🏦 UPI ID: <code>${escapeHtml(cfg.upiId)}</code>`,
-          `📝 Note: ${escapeHtml(cfg.upiNote)}`,
-          ``,
-          `After paying, reply here with your <b>12-digit UTR / Transaction Reference ID</b>:`,
-        ].join("\n"),
-        {
-          replyMarkup: {
-            inline_keyboard: [[{ text: "❌ Cancel", callback_data: "state:cancel" }]],
-          },
+      const caption = [
+        `📲 <b>UPI Payment Instructions</b>`,
+        ``,
+        `💰 Amount to Pay: <b>₹${amount.toFixed(2)}</b>`,
+        `🏦 UPI ID: <code>${escapeHtml(cfg.upiId)}</code>`,
+        `📝 Note: ${escapeHtml(cfg.upiNote)}`,
+        ``,
+        `Scan the QR above (pre-filled with ₹${amount.toFixed(2)}), then reply here with your <b>12-digit UTR / Transaction Reference ID</b>:`,
+      ].join("\n");
+
+      let sentPhoto = false;
+      if (cfg.upiId) {
+        try {
+          const upiUri = buildUpiPaymentUri({
+            upiId: cfg.upiId,
+            payeeName: cfg.siteName || "RISX-SMS",
+            amount,
+            note: cfg.upiNote || `Wallet deposit INR ${amount.toFixed(2)}`,
+          });
+          const qrPng = await generateQrPngBuffer(upiUri);
+          const photoRes = await sendTelegramPhoto(
+            chatId,
+            qrPng,
+            `upi-qr-${amount.toFixed(0)}.png`,
+            caption,
+            { replyMarkup }
+          );
+          sentPhoto = photoRes.ok;
+        } catch (err) {
+          console.error("Telegram UPI QR send failed:", err);
         }
-      );
+      }
+
+      if (!sentPhoto) {
+        await sendTelegramMessage(chatId, caption, { replyMarkup });
+      }
     } else {
       const fee = round2(amount * (cfg.cryptoFeePercent / 100));
       const total = round2(amount + fee);
-      await sendTelegramMessage(
-        chatId,
-        [
-          `💎 <b>USDT (TRC20) Payment Instructions</b>`,
-          ``,
-          `💰 Credit Amount: <b>₹${amount.toFixed(2)}</b>`,
-          `📊 Network/Fee (${cfg.cryptoFeePercent}%): ₹${fee.toFixed(2)}`,
-          `💵 Total Equivalent: <b>₹${total.toFixed(2)}</b>`,
-          `🏦 Address (TRC20): <code>${escapeHtml(cfg.cryptoAddress)}</code>`,
-          ``,
-          `After transferring, reply here with your <b>Transaction Hash (TxID)</b>:`,
-        ].join("\n"),
-        {
-          replyMarkup: {
-            inline_keyboard: [[{ text: "❌ Cancel", callback_data: "state:cancel" }]],
-          },
+      const caption = [
+        `💎 <b>USDT (TRC20) Payment Instructions</b>`,
+        ``,
+        `💰 Credit Amount: <b>₹${amount.toFixed(2)}</b>`,
+        `📊 Network/Fee (${cfg.cryptoFeePercent}%): ₹${fee.toFixed(2)}`,
+        `💵 Total Equivalent: <b>₹${total.toFixed(2)}</b>`,
+        `🏦 Address (TRC20): <code>${escapeHtml(cfg.cryptoAddress)}</code>`,
+        ``,
+        `After transferring, reply here with your <b>Transaction Hash (TxID)</b>:`,
+      ].join("\n");
+
+      let sentPhoto = false;
+      if (cfg.cryptoAddress) {
+        try {
+          const qrPng = await generateQrPngBuffer(cfg.cryptoAddress);
+          const photoRes = await sendTelegramPhoto(
+            chatId,
+            qrPng,
+            `trc20-qr.png`,
+            caption,
+            { replyMarkup }
+          );
+          sentPhoto = photoRes.ok;
+        } catch (err) {
+          console.error("Telegram Crypto QR send failed:", err);
         }
-      );
+      }
+
+      if (!sentPhoto) {
+        await sendTelegramMessage(chatId, caption, { replyMarkup });
+      }
     }
     return;
   }
