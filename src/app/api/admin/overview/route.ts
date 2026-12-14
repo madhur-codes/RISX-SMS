@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
 
   const checkBalance = request.nextUrl.searchParams.get("checkBalance") === "1";
 
-  const [cfg, deposits, users, giftCodes, orderAgg] = await Promise.all([
+  const [cfg, deposits, users, giftCodes, orderAgg, totalUsers, pendingDeposits] = await Promise.all([
     getSystemConfig(),
     prisma.depositRequest.findMany({
       include: { user: { select: { name: true, email: true } } },
@@ -38,6 +38,8 @@ export async function GET(request: NextRequest) {
       _sum: { sellPrice: true, upstreamPrice: true },
       where: { refunded: false },
     }),
+    prisma.user.count(),
+    prisma.depositRequest.count({ where: { status: "PENDING" } }),
   ]);
 
   let upstreamBalance: { ok: boolean; balance?: number; error?: string } | null = null;
@@ -77,8 +79,8 @@ export async function GET(request: NextRequest) {
     },
     upstreamBalance,
     stats: {
-      totalUsers: users.length,
-      pendingDeposits: deposits.filter((d) => d.status === "PENDING").length,
+      totalUsers,
+      pendingDeposits,
       paidOrders: orderAgg._count.id,
       grossRevenue: Math.round((orderAgg._sum.sellPrice ?? 0) * 100) / 100,
       upstreamCost: Math.round((orderAgg._sum.upstreamPrice ?? 0) * 100) / 100,
@@ -86,5 +88,7 @@ export async function GET(request: NextRequest) {
     deposits,
     users,
     giftCodes,
-  });
+  },
+  { headers: { "Cache-Control": "private, no-store" } }
+  );
 }

@@ -194,3 +194,76 @@ input[type="checkbox"]:checked::before {
   background: var(--border-2);
   border-radius: 4px;
 }
+
+/* Precision loading sweep & shimmer (GPU-composited) */
+@keyframes risx-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@keyframes risx-shimmer {
+  0% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes risx-ping-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.risx-progress-bar {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--card-2);
+}
+
+.risx-progress-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  border-radius: inherit;
+  background-color: var(--primary);
+  animation: risx-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+.risx-skeleton {
+  background-color: var(--card-2);
+  animation: risx-shimmer 1.5s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.risx-pulse-ring {
+  animation: risx-ping-ring 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .risx-progress-bar::after,
+  .risx-skeleton,
+  .risx-pulse-ring {
+    animation: none;
+  }
+}

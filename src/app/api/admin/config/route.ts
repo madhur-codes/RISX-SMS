@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
+import { clearSystemConfigCache } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { clearUpstreamCache, fetchUpstreamBalance } from "@/lib/sastasms";
 
@@ -72,6 +73,7 @@ export async function PATCH(request: Request) {
     create: { id: 1, ...data },
   });
 
+  clearSystemConfigCache();
   clearUpstreamCache();
 
   let upstreamTest: { ok: boolean; balance?: number; error?: string } | null = null;

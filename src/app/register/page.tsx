@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, ArrowLeft, UserPlus, Sun, Moon, MailCheck, ShieldCheck } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { RouteLoadingScreen } from "@/components/LoadingScreen";
 import { useToast } from "@/components/ToastProvider";
 import { useTheme } from "@/components/ThemeProvider";
 
@@ -374,7 +375,15 @@ export default function RegisterPage() {
             </p>
           </div>
 
-          <Suspense fallback={<div className="risx-panel p-6 text-center text-sm">Loading</div>}>
+          <Suspense
+            fallback={
+              <RouteLoadingScreen
+                compact
+                title="Preparing registration"
+                subtitle="Initializing email OTP verification"
+              />
+            }
+          >
             <RegisterForm />
           </Suspense>
 

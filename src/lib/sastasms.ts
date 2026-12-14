@@ -44,27 +44,56 @@ export type UpstreamResult<T> = UpstreamSuccess<T> | UpstreamError;
 interface CacheEntry<T> {
   data: T;
   expiresAt: number;
+  staleUntil: number;
 }
 
 const memoryCache = new Map<string, CacheEntry<unknown>>();
-const CACHE_TTL_MS = 60_000;
+const inFlightRequests = new Map<string, Promise<unknown>>();
+const CACHE_TTL_MS = 120_000;
 
-function getCached<T>(key: string): T | null {
+function getCached<T>(key: string, allowStale = false): T | null {
   const hit = memoryCache.get(key);
   if (!hit) return null;
-  if (Date.now() > hit.expiresAt) {
-    memoryCache.delete(key);
-    return null;
+  const now = Date.now();
+  if (now <= hit.expiresAt) {
+    return hit.data as T;
   }
-  return hit.data as T;
+  if (allowStale && now <= hit.staleUntil) {
+    return hit.data as T;
+  }
+  if (now > hit.staleUntil) {
+    memoryCache.delete(key);
+  }
+  return null;
 }
 
-function setCached<T>(key: string, data: T, ttlMs = CACHE_TTL_MS): void {
-  memoryCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+function setCached<T>(
+  key: string,
+  data: T,
+  ttlMs = CACHE_TTL_MS,
+  staleMs = ttlMs * 5
+): void {
+  const now = Date.now();
+  memoryCache.set(key, {
+    data,
+    expiresAt: now + ttlMs,
+    staleUntil: now + Math.max(ttlMs, staleMs),
+  });
+}
+
+function coalesce<T>(key: string, loader: () => Promise<T>): Promise<T> {
+  const existing = inFlightRequests.get(key);
+  if (existing) return existing as Promise<T>;
+  const promise = loader().finally(() => {
+    inFlightRequests.delete(key);
+  });
+  inFlightRequests.set(key, promise);
+  return promise;
 }
 
 export function clearUpstreamCache(): void {
   memoryCache.clear();
+  inFlightRequests.clear();
 }
 
 export function isHiddenService(serviceCode: string, serviceName?: string): boolean {
@@ -276,32 +305,38 @@ export async function fetchUpstreamServices(forceRefresh = false): Promise<{
     if (cached) return { configured: true, services: cached };
   }
 
-  const res = await callUpstreamJson<{
-    status: string;
-    total: number;
-    services: Record<string, UpstreamService>;
-  }>("getServicesList");
+  return coalesce(`inflight:${cacheKey}:${forceRefresh ? "1" : "0"}`, async () => {
+    const res = await callUpstreamJson<{
+      status: string;
+      total: number;
+      services: Record<string, UpstreamService>;
+    }>("getServicesList");
 
-  if (!res.ok) {
-    return {
-      configured: true,
-      services: FALLBACK_SERVICES.map((s) => ({
-        ...s,
-        price: applyMarkup(s.price, cfg.markupPercent, cfg.minMarkupInr, s.code, s.name),
-      })),
-      error: res.message,
-    };
-  }
+    if (!res.ok) {
+      const stale = getCached<UpstreamService[]>(cacheKey, true);
+      if (stale) {
+        return { configured: true, services: stale };
+      }
+      return {
+        configured: true,
+        services: FALLBACK_SERVICES.map((s) => ({
+          ...s,
+          price: applyMarkup(s.price, cfg.markupPercent, cfg.minMarkupInr, s.code, s.name),
+        })),
+        error: res.message,
+      };
+    }
 
-  const list = Object.values(res.data.services || {})
-    .filter((svc) => !isHiddenService(svc.code, svc.name))
-    .map((svc) => ({
-      ...svc,
-      price: applyMarkup(svc.price, cfg.markupPercent, cfg.minMarkupInr, svc.code, svc.name),
-    }));
+    const list = Object.values(res.data.services || {})
+      .filter((svc) => !isHiddenService(svc.code, svc.name))
+      .map((svc) => ({
+        ...svc,
+        price: applyMarkup(svc.price, cfg.markupPercent, cfg.minMarkupInr, svc.code, svc.name),
+      }));
 
-  setCached(cacheKey, list);
-  return { configured: true, services: list };
+    setCached(cacheKey, list, 120_000, 600_000);
+    return { configured: true, services: list };
+  });
 }
 
 export async function fetchUpstreamCountries(service?: string, forceRefresh = false): Promise<{
@@ -320,23 +355,27 @@ export async function fetchUpstreamCountries(service?: string, forceRefresh = fa
     if (cached) return { configured: true, countries: cached };
   }
 
-  const res = await callUpstreamJson<{
-    status: string;
-    countries: Record<string, UpstreamCountry>;
-  }>("getCountries", service ? { service } : {});
+  return coalesce(`inflight:${cacheKey}:${forceRefresh ? "1" : "0"}`, async () => {
+    const res = await callUpstreamJson<{
+      status: string;
+      countries: Record<string, UpstreamCountry>;
+    }>("getCountries", service ? { service } : {});
 
-  if (!res.ok) {
-    return { configured: true, countries: FALLBACK_COUNTRIES, error: res.message };
-  }
+    if (!res.ok) {
+      const stale = getCached<Record<string, UpstreamCountry>>(cacheKey, true);
+      if (stale) return { configured: true, countries: stale };
+      return { configured: true, countries: FALLBACK_COUNTRIES, error: res.message };
+    }
 
-  const filtered: Record<string, UpstreamCountry> = {};
-  for (const [code, c] of Object.entries(res.data.countries || {})) {
-    if (code === "999999" || c.name === "ANY_COUNTRY") continue;
-    filtered[code] = c;
-  }
+    const filtered: Record<string, UpstreamCountry> = {};
+    for (const [code, c] of Object.entries(res.data.countries || {})) {
+      if (code === "999999" || c.name === "ANY_COUNTRY") continue;
+      filtered[code] = c;
+    }
 
-  setCached(cacheKey, filtered);
-  return { configured: true, countries: filtered };
+    setCached(cacheKey, filtered, 300_000, 1_800_000);
+    return { configured: true, countries: filtered };
+  });
 }
 
 export async function fetchServiceCountryOffers(service: string, forceRefresh = false): Promise<{
@@ -386,48 +425,61 @@ export async function fetchServiceCountryOffers(service: string, forceRefresh = 
     if (cached) return { configured: true, offers: cached };
   }
 
-  const [pricesRes, countriesRes, servicesRes] = await Promise.all([
-    callUpstreamJson<{
-      status: string;
-      data: Record<string, Record<string, { cost: number; count: number }>>;
-    }>("getPrices", { service }),
-    fetchUpstreamCountries(service, forceRefresh),
-    fetchUpstreamServices(false),
-  ]);
+  return coalesce(`inflight:${cacheKey}:${forceRefresh ? "1" : "0"}`, async () => {
+    const [pricesRes, countriesRes, servicesRes] = await Promise.all([
+      callUpstreamJson<{
+        status: string;
+        data: Record<string, Record<string, { cost: number; count: number }>>;
+      }>("getPrices", { service }),
+      fetchUpstreamCountries(service, forceRefresh),
+      fetchUpstreamServices(false),
+    ]);
 
-  if (!pricesRes.ok) {
-    return { configured: true, offers: [], error: pricesRes.message };
-  }
+    if (!pricesRes.ok) {
+      const stale = getCached<
+        Array<{
+          country_code: string;
+          country_name: string;
+          flag?: string;
+          price: number;
+          upstream_price: number;
+          qty: number;
+        }>
+      >(cacheKey, true);
+      if (stale) return { configured: true, offers: stale };
+      return { configured: true, offers: [], error: pricesRes.message };
+    }
 
-  const svcName = servicesRes.services.find((s) => s.code === service)?.name;
-  const offers: Array<{
-    country_code: string;
-    country_name: string;
-    flag?: string;
-    price: number;
-    upstream_price: number;
-    qty: number;
-  }> = [];
+    const svcName = servicesRes.services.find((s) => s.code === service)?.name;
+    const offers: Array<{
+      country_code: string;
+      country_name: string;
+      flag?: string;
+      price: number;
+      upstream_price: number;
+      qty: number;
+    }> = [];
 
-  for (const [countryCode, servicesMap] of Object.entries(pricesRes.data.data || {})) {
-    if (countryCode === "*" || countryCode === "999999") continue;
-    const entry = servicesMap[service];
-    if (!entry) continue;
-    const countryMeta = countriesRes.countries[countryCode];
-    const upstream = Number(entry.cost) || 0;
-    offers.push({
-      country_code: countryCode,
-      country_name: countryMeta?.name || `Country #${countryCode}`,
-      flag: countryMeta?.flag,
-      upstream_price: upstream,
-      price: applyMarkup(upstream, cfg.markupPercent, cfg.minMarkupInr, service, svcName),
-      qty: Number(entry.count) ?? 0,
-    });
-  }
+    for (const [countryCode, servicesMap] of Object.entries(pricesRes.data.data || {})) {
+      if (countryCode === "*" || countryCode === "999999") continue;
+      const entry = servicesMap[service];
+      if (!entry) continue;
+      const countryMeta = countriesRes.countries[countryCode];
+      const upstream = Number(entry.cost) || 0;
+      offers.push({
+        country_code: countryCode,
+        country_name: countryMeta?.name || `Country #${countryCode}`,
+        flag: countryMeta?.flag,
+        upstream_price: upstream,
+        price: applyMarkup(upstream, cfg.markupPercent, cfg.minMarkupInr, service, svcName),
+        qty: Number(entry.count) ?? 0,
+      });
+    }
 
-  offers.sort((a, b) => a.price - b.price);
-  setCached(cacheKey, offers, 30_000);
-  return { configured: true, offers };
+    offers.sort((a, b) => a.price - b.price);
+    setCached(cacheKey, offers, 45_000, 300_000);
+    return { configured: true, offers };
+  });
 }
 
 export async function fetchUpstreamProviders(service: string, country: string) {
@@ -459,26 +511,38 @@ export async function fetchUpstreamProviders(service: string, country: string) {
     };
   }
 
-  const [res, servicesRes] = await Promise.all([
-    callUpstreamJson<{
-      status: string;
-      countries: UpstreamProviderCountry[];
-    }>("getProviders", { service, country }),
-    fetchUpstreamServices(false),
-  ]);
+  const cacheKey = `providers:${service}:${country}:${cfg.markupPercent}:${cfg.minMarkupInr}`;
+  const cached = getCached<{
+    ok: true;
+    configured: true;
+    providers: Array<UpstreamProviderCountry & { upstream_price: number }>;
+  }>(cacheKey);
+  if (cached) return cached;
 
-  if (!res.ok) {
-    return { ok: false as const, configured: true, error: res.message, code: res.code };
-  }
+  return coalesce(`inflight:${cacheKey}`, async () => {
+    const [res, servicesRes] = await Promise.all([
+      callUpstreamJson<{
+        status: string;
+        countries: UpstreamProviderCountry[];
+      }>("getProviders", { service, country }),
+      fetchUpstreamServices(false),
+    ]);
 
-  const svcName = servicesRes.services.find((s) => s.code === service)?.name;
-  const providers = (res.data.countries || []).map((p) => ({
-    ...p,
-    upstream_price: p.price,
-    price: applyMarkup(p.price, cfg.markupPercent, cfg.minMarkupInr, service, svcName),
-  }));
+    if (!res.ok) {
+      return { ok: false as const, configured: true, error: res.message, code: res.code };
+    }
 
-  return { ok: true as const, configured: true, providers };
+    const svcName = servicesRes.services.find((s) => s.code === service)?.name;
+    const providers = (res.data.countries || []).map((p) => ({
+      ...p,
+      upstream_price: p.price,
+      price: applyMarkup(p.price, cfg.markupPercent, cfg.minMarkupInr, service, svcName),
+    }));
+
+    const result = { ok: true as const, configured: true as const, providers };
+    setCached(cacheKey, result, 30_000, 120_000);
+    return result;
+  });
 }
 
 export async function upstreamGetNumber(params: {

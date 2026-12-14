@@ -1,26 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Search,
   ChevronRight,
   ChevronDown,
-  Copy,
   RefreshCw,
   ShoppingBag,
   AlertTriangle,
   Info,
-  XCircle,
-  CheckCircle2,
-  RotateCcw,
-  Clock,
   HelpCircle,
   Users,
   Globe,
 } from "lucide-react";
 import { formatMoney } from "@/lib/currency";
 import { useToast } from "@/components/ToastProvider";
+import { SkeletonRows } from "@/components/LoadingScreen";
+import { ActiveOrdersGrid } from "./ActiveOrderCard";
 import type {
   CountryOffer,
   DashboardUser,
@@ -50,6 +47,7 @@ export function ServiceSelectionTab({
   onViewAllOrders,
   onRefreshCatalog,
   loadingCatalog,
+  initialCountryOffers,
 }: {
   user: DashboardUser;
   config: PublicConfig;
@@ -62,39 +60,55 @@ export function ServiceSelectionTab({
   onViewAllOrders: () => void;
   onRefreshCatalog: () => void;
   loadingCatalog: boolean;
+  initialCountryOffers?: { serviceCode: string; offers: CountryOffer[] } | null;
 }) {
   const { showToast } = useToast();
   const [otpFilter, setOtpFilter] = useState<"all" | "single" | "multi">("all");
   const [serviceSearch, setServiceSearch] = useState("");
   const [showAllServices, setShowAllServices] = useState(false);
 
-  const [offers, setOffers] = useState<CountryOffer[]>([]);
-  const [loadedServiceCode, setLoadedServiceCode] = useState<string | null>(null);
+  const [offers, setOffers] = useState<CountryOffer[]>(
+    initialCountryOffers?.offers || []
+  );
+  const [loadedServiceCode, setLoadedServiceCode] = useState<string | null>(
+    initialCountryOffers?.serviceCode || null
+  );
+  const offersCacheRef = useRef<Map<string, CountryOffer[]>>(
+    initialCountryOffers?.serviceCode
+      ? new Map([[initialCountryOffers.serviceCode, initialCountryOffers.offers]])
+      : new Map()
+  );
   const loadingOffers = Boolean(selectedService && loadedServiceCode !== selectedService.code);
   const [countrySearch, setCountrySearch] = useState("");
+  const [countryLimit, setCountryLimit] = useState(30);
   const [sortBy, setSortBy] = useState<"qty" | "price">("price");
   const [expandedCountry, setExpandedCountry] = useState<string | null>(null);
   const [providersByCountry, setProvidersByCountry] = useState<Record<string, ProviderOffer[]>>({});
   const [selectedOperator, setSelectedOperator] = useState<Record<string, string>>({});
   const [buyingKey, setBuyingKey] = useState<string | null>(null);
   const [actingOrderId, setActingOrderId] = useState<number | null>(null);
-  const [nowMs, setNowMs] = useState(() => Date.now());
-
-  useEffect(() => {
-    const t = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
 
   useEffect(() => {
     if (!selectedService) return;
-    let active = true;
     const svcCode = selectedService.code;
-    fetch(`/api/catalog/countries?service=${encodeURIComponent(svcCode)}`)
-      .then((r) => r.json())
+    const cached = offersCacheRef.current.get(svcCode);
+    if (cached && loadedServiceCode === svcCode) return;
+
+    let active = true;
+    const loadOrApply = cached
+      ? Promise.resolve({ offers: cached })
+      : fetch(`/api/catalog/countries?service=${encodeURIComponent(svcCode)}`).then((r) =>
+          r.json()
+        );
+
+    loadOrApply
       .then((d) => {
         if (!active) return;
-        setOffers(Array.isArray(d.offers) ? d.offers : []);
+        const list = Array.isArray(d.offers) ? (d.offers as CountryOffer[]) : [];
+        offersCacheRef.current.set(svcCode, list);
+        setOffers(list);
         setExpandedCountry(null);
+        setCountryLimit(30);
         setLoadedServiceCode(svcCode);
       })
       .catch(() => {
@@ -106,7 +120,7 @@ export function ServiceSelectionTab({
     return () => {
       active = false;
     };
-  }, [selectedService]);
+  }, [selectedService, loadedServiceCode]);
 
   const filteredServices = useMemo(() => {
     const q = serviceSearch.trim().toLowerCase();
@@ -147,7 +161,9 @@ export function ServiceSelectionTab({
       return;
     }
     setExpandedCountry(countryCode);
-    if (!selectedService || providersByCountry[countryCode]) return;
+    if (!selectedService) return;
+    const cacheKey = `${selectedService.code}:${countryCode}`;
+    if (providersByCountry[cacheKey]) return;
     try {
       const res = await fetch(
         `/api/catalog/providers?service=${encodeURIComponent(
@@ -156,7 +172,7 @@ export function ServiceSelectionTab({
       );
       const data = await res.json();
       if (res.ok && Array.isArray(data.providers)) {
-        setProvidersByCountry((prev) => ({ ...prev, [countryCode]: data.providers }));
+        setProvidersByCountry((prev) => ({ ...prev, [cacheKey]: data.providers }));
       }
     } catch {
       // Ignore provider lookup errors
@@ -315,147 +331,13 @@ export function ServiceSelectionTab({
             </span>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 gap-4">
-            {activeOrders.map((ord) => {
-              const secLeft = ord.expiresAt
-                ? Math.max(0, Math.floor((new Date(ord.expiresAt).getTime() - nowMs) / 1000))
-                : 0;
-              const mins = Math.floor(secLeft / 60);
-              const secs = secLeft % 60;
-              const lockLeft = Math.max(
-                0,
-                ord.cancelLockSeconds -
-                  Math.floor((nowMs - new Date(ord.createdAt).getTime()) / 1000)
-              );
-
-              return (
-                <div key={ord.id} className="risx-card-2 p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <div className="font-medium text-sm">
-                        {ord.serviceName} · {ord.countryName}
-                      </div>
-                      <div className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
-                        #{ord.id} · {formatMoney(ord.sellPrice, user.currency)}
-                      </div>
-                    </div>
-                    <span
-                      className="inline-flex items-center gap-1.5 px-2.5 h-7 rounded border text-xs font-mono num"
-                      style={{
-                        backgroundColor: "var(--card)",
-                        borderColor: "var(--border)",
-                        color: "var(--fg-2)",
-                      }}
-                    >
-                      <Clock className="w-3.5 h-3.5" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
-                      {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
-                    </span>
-                  </div>
-
-                  <div
-                    className="flex items-center justify-between gap-2 p-3 rounded-lg border"
-                    style={{ backgroundColor: "var(--bg-deep)", borderColor: "var(--border)" }}
-                  >
-                    <code className="font-mono font-medium text-base num">
-                      {ord.phoneNumber || "Assigning"}
-                    </code>
-                    {ord.phoneNumber && (
-                      <button
-                        onClick={async () => {
-                          await navigator.clipboard.writeText(ord.phoneNumber || "");
-                          showToast("Number copied", "success");
-                        }}
-                        className="px-2.5 h-7 rounded border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--card-2)]"
-                        style={{ borderColor: "var(--border-2)", backgroundColor: "var(--card)" }}
-                      >
-                        <Copy className="w-3.5 h-3.5" strokeWidth={1.5} /> Copy
-                      </button>
-                    )}
-                  </div>
-
-                  {ord.otpCode ? (
-                    <div
-                      className="p-3 rounded-lg border flex items-center justify-between gap-2"
-                      style={{
-                        backgroundColor: "var(--bg-deep)",
-                        borderColor: "var(--green)",
-                      }}
-                    >
-                      <div>
-                        <div className="text-xs font-mono" style={{ color: "var(--green)" }}>
-                          OTP received
-                        </div>
-                        <div className="text-xl font-mono font-semibold tracking-[0.14em] num mt-0.5">
-                          {ord.otpCode}
-                        </div>
-                      </div>
-                      <button
-                        onClick={async () => {
-                          await navigator.clipboard.writeText(ord.otpCode || "");
-                          showToast("OTP copied", "success");
-                        }}
-                        className="risx-btn-primary px-3 h-8 rounded-lg text-xs font-medium cursor-pointer"
-                      >
-                        Copy code
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="text-xs font-mono flex items-center gap-2" style={{ color: "var(--muted)" }}>
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "var(--primary)" }} />
-                      Waiting for incoming SMS
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {!ord.otpCode && (
-                      <button
-                        disabled={actingOrderId === ord.id}
-                        onClick={() => handleOrderAction(ord.id, -1)}
-                        className="px-3 h-8 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer num hover:bg-[var(--card)]"
-                        style={{
-                          borderColor: "var(--red)",
-                          color: "var(--red)",
-                        }}
-                      >
-                        <XCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
-                        {lockLeft > 0 ? `Cancel (${lockLeft}s)` : "Cancel & refund"}
-                      </button>
-                    )}
-                    {ord.multiSms && ord.otpCode && (
-                      <>
-                        <button
-                          disabled={actingOrderId === ord.id}
-                          onClick={() => handleOrderAction(ord.id, 3)}
-                          className="px-3 h-8 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--card)]"
-                          style={{ borderColor: "var(--border-2)", color: "var(--fg)" }}
-                        >
-                          <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} /> Next SMS
-                        </button>
-                        <button
-                          disabled={actingOrderId === ord.id}
-                          onClick={() => handleReget(ord.id)}
-                          className="px-3 h-8 rounded-lg border text-xs font-medium cursor-pointer hover:bg-[var(--card)]"
-                          style={{ borderColor: "var(--border-2)", color: "var(--fg)" }}
-                        >
-                          Re-get
-                        </button>
-                      </>
-                    )}
-                    {ord.otpCode && (
-                      <button
-                        disabled={actingOrderId === ord.id}
-                        onClick={() => handleOrderAction(ord.id, 6)}
-                        className="px-3 h-8 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--card)]"
-                        style={{ borderColor: "var(--green)", color: "var(--green)" }}
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} /> Complete
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <ActiveOrdersGrid
+            orders={activeOrders}
+            currency={user.currency}
+            actingOrderId={actingOrderId}
+            onAction={handleOrderAction}
+            onReget={handleReget}
+          />
         )}
       </div>
 
@@ -722,123 +604,138 @@ export function ServiceSelectionTab({
           {/* Scrollable Countries List */}
           <div className="space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
             {loadingOffers ? (
-              <div className="py-12 text-center text-sm" style={{ color: "var(--muted)" }}>
-                Loading country rates
-              </div>
+              <SkeletonRows count={5} />
             ) : (
-              filteredOffers.map((o) => {
-                const isExpanded = expandedCountry === o.country_code;
-                const provs = providersByCountry[o.country_code] || [];
-                const chosenOp = selectedOperator[o.country_code] || "any";
-                const isBuying =
-                  buyingKey === `${selectedService?.code}:${o.country_code}:${chosenOp}` ||
-                  buyingKey === `${selectedService?.code}:${o.country_code}:any`;
+              <>
+                {filteredOffers.slice(0, countryLimit).map((o) => {
+                  const isExpanded = expandedCountry === o.country_code;
+                  const provKey = selectedService ? `${selectedService.code}:${o.country_code}` : o.country_code;
+                  const provs = providersByCountry[provKey] || [];
+                  const chosenOp = selectedOperator[o.country_code] || "any";
+                  const isBuying =
+                    buyingKey === `${selectedService?.code}:${o.country_code}:${chosenOp}` ||
+                    buyingKey === `${selectedService?.code}:${o.country_code}:any`;
 
-                return (
-                  <div key={o.country_code} className="risx-card-2 overflow-hidden">
-                    <div className="px-3 py-2.5 flex items-center justify-between gap-3">
-                      <button
-                        type="button"
-                        onClick={() => toggleCountryExpand(o.country_code)}
-                        className="flex items-center gap-2.5 text-left flex-1 min-w-0 cursor-pointer"
-                      >
-                        <Globe className="w-4 h-4 shrink-0" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
-                        <div className="min-w-0">
-                          <div className="font-medium text-sm truncate">{o.country_name}</div>
-                          <div className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
-                            Code {o.country_code} · {o.qty} available
-                          </div>
-                        </div>
-                      </button>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-mono font-medium text-sm num" style={{ color: "var(--green)" }}>
-                          {formatMoney(o.price, user.currency)}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={!selectedService || isBuying}
-                          onClick={() =>
-                            selectedService && handleBuy(selectedService.code, o.country_code)
-                          }
-                          className="risx-btn-accent px-3 h-8 rounded-lg text-xs font-medium cursor-pointer"
-                        >
-                          {isBuying ? "Buying" : "Buy"}
-                        </button>
+                  return (
+                    <div key={o.country_code} className="risx-card-2 overflow-hidden">
+                      <div className="px-3 py-2.5 flex items-center justify-between gap-3">
                         <button
                           type="button"
                           onClick={() => toggleCountryExpand(o.country_code)}
-                          className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer hover:bg-[var(--card)]"
-                          style={{ borderColor: "var(--border)", backgroundColor: "var(--card)", color: "var(--fg-2)" }}
-                          aria-label="Expand operators"
+                          className="flex items-center gap-2.5 text-left flex-1 min-w-0 cursor-pointer"
                         >
-                          <ChevronDown
-                            className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                              isExpanded ? "rotate-180" : ""
-                            }`}
-                            strokeWidth={1.5}
-                          />
+                          <Globe className="w-4 h-4 shrink-0" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+                          <div className="min-w-0">
+                            <div className="font-medium text-sm truncate">{o.country_name}</div>
+                            <div className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
+                              Code {o.country_code} · {o.qty} available
+                            </div>
+                          </div>
                         </button>
-                      </div>
-                    </div>
 
-                    {isExpanded && (
-                      <div
-                        className="px-3 pb-3 pt-2.5 border-t space-y-2.5"
-                        style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
-                      >
-                        <div className="text-xs font-medium" style={{ color: "var(--muted)" }}>
-                          Operator / provider options
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-mono font-medium text-sm num" style={{ color: "var(--green)" }}>
+                            {formatMoney(o.price, user.currency)}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={!selectedService || isBuying}
+                            onClick={() =>
+                              selectedService && handleBuy(selectedService.code, o.country_code)
+                            }
+                            className="risx-btn-accent px-3 h-8 rounded-lg text-xs font-medium cursor-pointer"
+                          >
+                            {isBuying ? "Buying" : "Buy"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleCountryExpand(o.country_code)}
+                            className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer hover:bg-[var(--card)]"
+                            style={{ borderColor: "var(--border)", backgroundColor: "var(--card)", color: "var(--fg-2)" }}
+                            aria-label="Expand operators"
+                          >
+                            <ChevronDown
+                              className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                                isExpanded ? "rotate-180" : ""
+                              }`}
+                              strokeWidth={1.5}
+                            />
+                          </button>
                         </div>
-                        {provs.length === 0 ? (
-                          <div className="text-xs num" style={{ color: "var(--muted)" }}>
-                            Default best-route operator selected ({formatMoney(o.price, user.currency)})
-                          </div>
-                        ) : (
-                          <div className="flex flex-wrap items-center gap-2">
-                            {provs.map((p, idx) => {
-                              const opList = p.operator_ids?.length ? p.operator_ids : ["any"];
-                              return opList.map((op) => (
-                                <button
-                                  key={`${idx}-${op}`}
-                                  type="button"
-                                  onClick={() =>
-                                    setSelectedOperator((prev) => ({
-                                      ...prev,
-                                      [o.country_code]: op,
-                                    }))
-                                  }
-                                  className="px-2.5 h-7 rounded-md border text-xs font-mono num cursor-pointer transition-colors"
-                                  style={{
-                                    backgroundColor:
-                                      chosenOp === op ? "var(--primary)" : "var(--card-2)",
-                                    borderColor:
-                                      chosenOp === op ? "var(--primary)" : "var(--border)",
-                                    color: chosenOp === op ? "#ffffff" : "var(--fg)",
-                                  }}
-                                >
-                                  {op} · {formatMoney(p.price, user.currency)} ({p.qty})
-                                </button>
-                              ));
-                            })}
-                          </div>
-                        )}
-                        <button
-                          type="button"
-                          disabled={!selectedService || isBuying}
-                          onClick={() =>
-                            selectedService &&
-                            handleBuy(selectedService.code, o.country_code, chosenOp)
-                          }
-                          className="risx-btn-primary px-4 h-8 rounded-lg text-xs font-medium cursor-pointer"
-                        >
-                          {isBuying ? "Purchasing" : `Buy with ${chosenOp}`}
-                        </button>
                       </div>
-                    )}
-                  </div>
-                );
-              })
+
+                      {isExpanded && (
+                        <div
+                          className="px-3 pb-3 pt-2.5 border-t space-y-2.5"
+                          style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
+                        >
+                          <div className="text-xs font-medium" style={{ color: "var(--muted)" }}>
+                            Operator / provider options
+                          </div>
+                          {provs.length === 0 ? (
+                            <div className="text-xs num" style={{ color: "var(--muted)" }}>
+                              Default best-route operator selected ({formatMoney(o.price, user.currency)})
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2">
+                              {provs.map((p, idx) => {
+                                const opList = p.operator_ids?.length ? p.operator_ids : ["any"];
+                                return opList.map((op) => (
+                                  <button
+                                    key={`${idx}-${op}`}
+                                    type="button"
+                                    onClick={() =>
+                                      setSelectedOperator((prev) => ({
+                                        ...prev,
+                                        [o.country_code]: op,
+                                      }))
+                                    }
+                                    className="px-2.5 h-7 rounded-md border text-xs font-mono num cursor-pointer transition-colors"
+                                    style={{
+                                      backgroundColor:
+                                        chosenOp === op ? "var(--primary)" : "var(--card-2)",
+                                      borderColor:
+                                        chosenOp === op ? "var(--primary)" : "var(--border)",
+                                      color: chosenOp === op ? "#ffffff" : "var(--fg)",
+                                    }}
+                                  >
+                                    {op} · {formatMoney(p.price, user.currency)} ({p.qty})
+                                  </button>
+                                ));
+                              })}
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            disabled={!selectedService || isBuying}
+                            onClick={() =>
+                              selectedService &&
+                              handleBuy(selectedService.code, o.country_code, chosenOp)
+                            }
+                            className="risx-btn-primary px-4 h-8 rounded-lg text-xs font-medium cursor-pointer"
+                          >
+                            {isBuying ? "Purchasing" : `Buy with ${chosenOp}`}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                {filteredOffers.length > countryLimit && (
+                  <button
+                    type="button"
+                    onClick={() => setCountryLimit((c) => c + 40)}
+                    className="w-full h-9 rounded-lg border text-xs font-medium cursor-pointer hover:bg-[var(--card-2)] transition-colors num"
+                    style={{
+                      borderColor: "var(--border)",
+                      backgroundColor: "var(--card)",
+                      color: "var(--fg-2)",
+                    }}
+                  >
+                    Show more countries (showing {countryLimit} of {filteredOffers.length})
+                  </button>
+                )}
+              </>
             )}
             {!loadingOffers && filteredOffers.length === 0 && (
               <div className="py-10 text-center text-sm" style={{ color: "var(--muted)" }}>

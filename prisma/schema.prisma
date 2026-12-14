@@ -41,6 +41,8 @@ model User {
   commissionsGenerated Commission[]         @relation("CommissionReferee")
   webhookDeliveries    WebhookDelivery[]
   passwordResetTokens  PasswordResetToken[]
+
+  @@index([telegramUsername])
 }
 
 model PasswordResetToken {
@@ -97,6 +99,7 @@ model Order {
   updatedAt            DateTime  @updatedAt
 
   @@index([userId, createdAt])
+  @@index([userId, status, createdAt])
   @@index([upstreamActivationId])
   @@index([status])
 }
@@ -114,6 +117,7 @@ model Transaction {
   createdAt     DateTime @default(now())
 
   @@index([userId, createdAt])
+  @@index([userId, type, createdAt])
 }
 
 model DepositRequest {

@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { AdminSkeleton } from "@/components/LoadingScreen";
 import { useToast } from "@/components/ToastProvider";
 
 interface AdminOverview {
@@ -361,11 +362,7 @@ export default function AdminPage() {
   }
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="risx-card p-6 text-sm font-semibold">Loading Admin Panel...</div>
-      </div>
-    );
+    return <AdminSkeleton />;
   }
 
   if (forbidden || !data) {

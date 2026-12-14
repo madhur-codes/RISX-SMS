@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -25,21 +26,14 @@ import {
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { DashboardSkeleton, SkeletonRows } from "@/components/LoadingScreen";
 import { useTheme } from "@/components/ThemeProvider";
 import { useToast } from "@/components/ToastProvider";
 import { CURRENCY_META, formatMoney } from "@/lib/currency";
-import { DepositModal, SoundModal } from "./DepositAndSoundModals";
 import { ServiceSelectionTab } from "./ServiceSelectionTab";
-import {
-  AffiliateTab,
-  BalanceHistoryTab,
-  ChildPanelTab,
-  OrderHistoryTab,
-  QueryStatisticsTab,
-  SettingsTab,
-} from "./SecondaryTabs";
 import { playNotificationBeep } from "./sound";
 import type {
+  CountryOffer,
   DashboardTab,
   DashboardUser,
   OrderRecord,
@@ -47,6 +41,45 @@ import type {
   PublicConfig,
   ServiceItem,
 } from "./types";
+
+const TabFallback = () => (
+  <div className="risx-panel p-5">
+    <SkeletonRows count={5} />
+  </div>
+);
+
+const DepositModal = dynamic(
+  () => import("./DepositAndSoundModals").then((m) => m.DepositModal),
+  { ssr: false }
+);
+const SoundModal = dynamic(
+  () => import("./DepositAndSoundModals").then((m) => m.SoundModal),
+  { ssr: false }
+);
+const OrderHistoryTab = dynamic(
+  () => import("./SecondaryTabs").then((m) => m.OrderHistoryTab),
+  { loading: TabFallback }
+);
+const ChildPanelTab = dynamic(
+  () => import("./SecondaryTabs").then((m) => m.ChildPanelTab),
+  { loading: TabFallback }
+);
+const QueryStatisticsTab = dynamic(
+  () => import("./SecondaryTabs").then((m) => m.QueryStatisticsTab),
+  { loading: TabFallback }
+);
+const BalanceHistoryTab = dynamic(
+  () => import("./SecondaryTabs").then((m) => m.BalanceHistoryTab),
+  { loading: TabFallback }
+);
+const SettingsTab = dynamic(
+  () => import("./SecondaryTabs").then((m) => m.SettingsTab),
+  { loading: TabFallback }
+);
+const AffiliateTab = dynamic(
+  () => import("./SecondaryTabs").then((m) => m.AffiliateTab),
+  { loading: TabFallback }
+);
 
 const WORKSPACE_TABS: Array<{ id: DashboardTab; label: string; icon: typeof ShoppingBag }> = [
   { id: "service", label: "Service selection", icon: ShoppingBag },
@@ -91,12 +124,21 @@ export function DashboardClient() {
 
   const [loadingInit, setLoadingInit] = useState(true);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
+  const [initialCountryOffers, setInitialCountryOffers] = useState<{
+    serviceCode: string;
+    offers: CountryOffer[];
+  } | null>(null);
   const [depositOpen, setDepositOpen] = useState(false);
   const [soundOpen, setSoundOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const knownCodesRef = useRef<Record<number, string | null>>({});
+  const soundOnCodeRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    soundOnCodeRef.current = Boolean(user?.soundOnCode);
+  }, [user?.soundOnCode]);
 
   const loadMe = useCallback(async () => {
     const res = await fetch("/api/auth/me");
@@ -133,7 +175,7 @@ export function DashboardClient() {
       for (const ord of list) {
         const prev = knownCodesRef.current[ord.id];
         if (prev !== undefined && !prev && ord.otpCode) {
-          if (user?.soundOnCode) playNotificationBeep("code");
+          if (soundOnCodeRef.current) playNotificationBeep("code");
           showToast(`OTP received for ${ord.serviceName}: ${ord.otpCode}`, "success");
         }
         knownCodesRef.current[ord.id] = ord.otpCode;
@@ -145,16 +187,25 @@ export function DashboardClient() {
         setUser((u) => (u ? { ...u, balance: data.balance } : u));
       }
     },
-    [showToast, user?.soundOnCode]
+    [showToast]
   );
 
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const me = await loadMe();
+      const [me, , , tgCountries] = await Promise.all([
+        loadMe(),
+        loadCatalog(false),
+        loadOrders(false),
+        fetch("/api/catalog/countries?service=tg")
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
+      ]);
       if (!mounted || !me) return;
-      await Promise.all([loadCatalog(false), loadOrders(false)]);
-      if (mounted) setLoadingInit(false);
+      if (tgCountries && Array.isArray(tgCountries.offers)) {
+        setInitialCountryOffers({ serviceCode: "tg", offers: tgCountries.offers });
+      }
+      setLoadingInit(false);
     })();
     return () => {
       mounted = false;
@@ -168,10 +219,19 @@ export function DashboardClient() {
 
   useEffect(() => {
     if (activeOrders.length === 0) return;
-    const interval = setInterval(() => {
+    const pollIfVisible = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
       loadOrders(true);
-    }, 5000);
-    return () => clearInterval(interval);
+    };
+    const interval = setInterval(pollIfVisible, 5000);
+    const onVisibility = () => {
+      if (!document.hidden) loadOrders(true);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [activeOrders.length, loadOrders]);
 
   async function handleCurrencyChange(currency: string) {
@@ -220,11 +280,7 @@ export function DashboardClient() {
   }
 
   if (loadingInit || !user || !config) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="risx-card p-6 text-sm font-medium">Loading workspace</div>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   const currentTabTitle = ALL_TABS.find((t) => t.id === tab)?.label || "Workspace";
@@ -582,6 +638,7 @@ export function DashboardClient() {
               onViewAllOrders={() => setTab("orders")}
               onRefreshCatalog={() => loadCatalog(true)}
               loadingCatalog={loadingCatalog}
+              initialCountryOffers={initialCountryOffers}
             />
           )}
 
@@ -615,24 +672,28 @@ export function DashboardClient() {
         </main>
       </div>
 
-      <DepositModal
-        open={depositOpen}
-        onClose={() => setDepositOpen(false)}
-        user={user}
-        config={config}
-        onSubmitted={() => {
-          loadMe();
-          setTab("balance");
-        }}
-      />
+      {depositOpen && (
+        <DepositModal
+          open={depositOpen}
+          onClose={() => setDepositOpen(false)}
+          user={user}
+          config={config}
+          onSubmitted={() => {
+            loadMe();
+            setTab("balance");
+          }}
+        />
+      )}
 
-      <SoundModal
-        open={soundOpen}
-        onClose={() => setSoundOpen(false)}
-        soundOnCode={user.soundOnCode}
-        soundOnNumber={user.soundOnNumber}
-        onChange={handleSoundToggle}
-      />
+      {soundOpen && (
+        <SoundModal
+          open={soundOpen}
+          onClose={() => setSoundOpen(false)}
+          soundOnCode={user.soundOnCode}
+          soundOnNumber={user.soundOnNumber}
+          onChange={handleSoundToggle}
+        />
+      )}
     </div>
   );
 }

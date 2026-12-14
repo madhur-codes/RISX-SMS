@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Download,
@@ -51,38 +51,51 @@ export function OrderHistoryTab({
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [sortBy, setSortBy] = useState("newest");
+  const [orderPage, setOrderPage] = useState(1);
+  const PAGE_SIZE = 20;
 
-  const filtered = orders
-    .filter((o) => {
-      if (statusFilter !== "all") {
-        if (statusFilter === "active" && !["pending", "active", "waiting_next"].includes(o.status))
-          return false;
-        if (statusFilter === "cancelled" && !["cancelled", "failed"].includes(o.status))
-          return false;
-        if (["completed", "expired"].includes(statusFilter) && o.status !== statusFilter)
-          return false;
-      }
-      if (fromDate && new Date(o.createdAt) < new Date(`${fromDate}T00:00:00`)) return false;
-      if (toDate && new Date(o.createdAt) > new Date(`${toDate}T23:59:59`)) return false;
-      if (search.trim()) {
-        const q = search.trim().toLowerCase();
-        return (
-          o.serviceName.toLowerCase().includes(q) ||
-          o.countryName.toLowerCase().includes(q) ||
-          (o.phoneNumber || "").toLowerCase().includes(q) ||
-          (o.otpCode || "").toLowerCase().includes(q) ||
-          String(o.id).includes(q)
-        );
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      if (sortBy === "oldest") return +new Date(a.createdAt) - +new Date(b.createdAt);
-      if (sortBy === "price_desc") return b.sellPrice - a.sellPrice;
-      if (sortBy === "price_asc") return a.sellPrice - b.sellPrice;
-      if (sortBy === "service_asc") return a.serviceName.localeCompare(b.serviceName);
-      return +new Date(b.createdAt) - +new Date(a.createdAt);
-    });
+  const filtered = useMemo(
+    () =>
+      orders
+        .filter((o) => {
+          if (statusFilter !== "all") {
+            if (statusFilter === "active" && !["pending", "active", "waiting_next"].includes(o.status))
+              return false;
+            if (statusFilter === "cancelled" && !["cancelled", "failed"].includes(o.status))
+              return false;
+            if (["completed", "expired"].includes(statusFilter) && o.status !== statusFilter)
+              return false;
+          }
+          if (fromDate && new Date(o.createdAt) < new Date(`${fromDate}T00:00:00`)) return false;
+          if (toDate && new Date(o.createdAt) > new Date(`${toDate}T23:59:59`)) return false;
+          if (search.trim()) {
+            const q = search.trim().toLowerCase();
+            return (
+              o.serviceName.toLowerCase().includes(q) ||
+              o.countryName.toLowerCase().includes(q) ||
+              (o.phoneNumber || "").toLowerCase().includes(q) ||
+              (o.otpCode || "").toLowerCase().includes(q) ||
+              String(o.id).includes(q)
+            );
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          if (sortBy === "oldest") return +new Date(a.createdAt) - +new Date(b.createdAt);
+          if (sortBy === "price_desc") return b.sellPrice - a.sellPrice;
+          if (sortBy === "price_asc") return a.sellPrice - b.sellPrice;
+          if (sortBy === "service_asc") return a.serviceName.localeCompare(b.serviceName);
+          return +new Date(b.createdAt) - +new Date(a.createdAt);
+        }),
+    [orders, statusFilter, fromDate, toDate, search, sortBy]
+  );
+
+  const totalOrderPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safeOrderPage = Math.min(orderPage, totalOrderPages);
+  const pagedOrders = useMemo(
+    () => filtered.slice((safeOrderPage - 1) * PAGE_SIZE, safeOrderPage * PAGE_SIZE),
+    [filtered, safeOrderPage]
+  );
 
   function exportCsv() {
     const header = ["ID", "Service", "Country", "Number", "Status", "OTP", "Price", "CreatedAt"];
@@ -240,69 +253,98 @@ export function OrderHistoryTab({
             No orders match the current filters
           </div>
         ) : (
-          filtered.map((o) => {
-            const isOk = o.status === "completed";
-            const isBad = ["cancelled", "expired", "failed"].includes(o.status);
-            return (
-              <div
-                key={o.id}
-                className="risx-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-sm">{o.serviceName}</span>
-                    <span
-                      className="text-xs font-mono capitalize"
-                      style={{
-                        color: isOk ? "var(--green)" : isBad ? "var(--red)" : "var(--primary)",
-                      }}
-                    >
-                      · {o.status}
-                    </span>
-                    <span className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
-                      #{o.id}
-                      {o.upstreamActivationId ? ` · act:${o.upstreamActivationId}` : ""}
-                    </span>
+          <>
+            {pagedOrders.map((o) => {
+              const isOk = o.status === "completed";
+              const isBad = ["cancelled", "expired", "failed"].includes(o.status);
+              return (
+                <div
+                  key={o.id}
+                  className="risx-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-sm">{o.serviceName}</span>
+                      <span
+                        className="text-xs font-mono capitalize"
+                        style={{
+                          color: isOk ? "var(--green)" : isBad ? "var(--red)" : "var(--primary)",
+                        }}
+                      >
+                        · {o.status}
+                      </span>
+                      <span className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
+                        #{o.id}
+                        {o.upstreamActivationId ? ` · act:${o.upstreamActivationId}` : ""}
+                      </span>
+                    </div>
+                    <div className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
+                      {o.countryName} · {o.phoneNumber || "N/A"} ·{" "}
+                      {new Date(o.createdAt).toLocaleString()}
+                    </div>
                   </div>
-                  <div className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
-                    {o.countryName} · {o.phoneNumber || "N/A"} ·{" "}
-                    {new Date(o.createdAt).toLocaleString()}
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    {o.otpCode ? (
+                      <span
+                        className="px-2.5 h-7 rounded border font-mono text-xs font-medium inline-flex items-center num"
+                        style={{
+                          backgroundColor: "var(--bg-deep)",
+                          borderColor: "var(--green)",
+                          color: "var(--green)",
+                        }}
+                      >
+                        OTP {o.otpCode}
+                      </span>
+                    ) : o.refunded ? (
+                      <span className="text-xs font-mono" style={{ color: "var(--red)" }}>
+                        Cancelled &amp; refunded
+                      </span>
+                    ) : null}
+
+                    <span className="font-mono font-medium text-sm num">
+                      {formatMoney(o.sellPrice, user.currency)}
+                    </span>
+
+                    <button
+                      onClick={() => onRepeatOrder(o.serviceCode, o.countryCode)}
+                      className="px-3 h-8 rounded-lg border text-xs font-medium cursor-pointer hover:bg-[var(--card-2)]"
+                      style={{ borderColor: "var(--border)", backgroundColor: "var(--card-2)" }}
+                    >
+                      Repeat order
+                    </button>
                   </div>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  {o.otpCode ? (
-                    <span
-                      className="px-2.5 h-7 rounded border font-mono text-xs font-medium inline-flex items-center num"
-                      style={{
-                        backgroundColor: "var(--bg-deep)",
-                        borderColor: "var(--green)",
-                        color: "var(--green)",
-                      }}
-                    >
-                      OTP {o.otpCode}
-                    </span>
-                  ) : o.refunded ? (
-                    <span className="text-xs font-mono" style={{ color: "var(--red)" }}>
-                      Cancelled &amp; refunded
-                    </span>
-                  ) : null}
-
-                  <span className="font-mono font-medium text-sm num">
-                    {formatMoney(o.sellPrice, user.currency)}
-                  </span>
-
+              );
+            })}
+            {totalOrderPages > 1 && (
+              <div className="flex items-center justify-between pt-2 text-xs font-mono num" style={{ color: "var(--muted)" }}>
+                <span>
+                  Page {safeOrderPage} of {totalOrderPages} ({filtered.length} orders)
+                </span>
+                <div className="flex gap-2">
                   <button
-                    onClick={() => onRepeatOrder(o.serviceCode, o.countryCode)}
-                    className="px-3 h-8 rounded-lg border text-xs font-medium cursor-pointer hover:bg-[var(--card-2)]"
-                    style={{ borderColor: "var(--border)", backgroundColor: "var(--card-2)" }}
+                    type="button"
+                    disabled={safeOrderPage <= 1}
+                    onClick={() => setOrderPage((p) => Math.max(1, p - 1))}
+                    className="px-3 h-8 rounded-lg border font-sans font-medium cursor-pointer disabled:opacity-45 hover:bg-[var(--card-2)]"
+                    style={{ borderColor: "var(--border)", backgroundColor: "var(--card)", color: "var(--fg)" }}
                   >
-                    Repeat order
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safeOrderPage >= totalOrderPages}
+                    onClick={() => setOrderPage((p) => Math.min(totalOrderPages, p + 1))}
+                    className="px-3 h-8 rounded-lg border font-sans font-medium cursor-pointer disabled:opacity-45 hover:bg-[var(--card-2)]"
+                    style={{ borderColor: "var(--border)", backgroundColor: "var(--card)", color: "var(--fg)" }}
+                  >
+                    Next
                   </button>
                 </div>
               </div>
-            );
-          })
+            )}
+          </>
         )}
       </div>
     </div>
@@ -474,6 +516,15 @@ export function BalanceHistoryTab({
   const [typeFilter, setTypeFilter] = useState("all");
   const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
   const [deposits, setDeposits] = useState<DepositRequestRecord[]>([]);
+  const [txPage, setTxPage] = useState(1);
+  const TX_PAGE_SIZE = 20;
+
+  const totalTxPages = Math.max(1, Math.ceil(transactions.length / TX_PAGE_SIZE));
+  const safeTxPage = Math.min(txPage, totalTxPages);
+  const pagedTransactions = useMemo(
+    () => transactions.slice((safeTxPage - 1) * TX_PAGE_SIZE, safeTxPage * TX_PAGE_SIZE),
+    [transactions, safeTxPage]
+  );
 
   const loadHistory = async (filter = typeFilter) => {
     const res = await fetch(`/api/wallet/transactions?type=${encodeURIComponent(filter)}`);
@@ -622,39 +673,68 @@ export function BalanceHistoryTab({
               No transactions recorded yet
             </div>
           ) : (
-            transactions.map((t) => {
-              const isCredit = t.type !== "SPEND";
-              return (
-                <div
-                  key={t.id}
-                  className="risx-card-2 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                >
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="font-mono text-xs"
-                        style={{ color: isCredit ? "var(--green)" : "var(--red)" }}
-                      >
-                        [{t.type}]
-                      </span>
-                      <span className="text-sm font-medium">{t.description}</span>
+            <>
+              {pagedTransactions.map((t) => {
+                const isCredit = t.type !== "SPEND";
+                return (
+                  <div
+                    key={t.id}
+                    className="risx-card-2 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="font-mono text-xs"
+                          style={{ color: isCredit ? "var(--green)" : "var(--red)" }}
+                        >
+                          [{t.type}]
+                        </span>
+                        <span className="text-sm font-medium">{t.description}</span>
+                      </div>
+                      <div className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
+                        {new Date(t.createdAt).toLocaleString()} ·{" "}
+                        {formatMoney(t.balanceBefore, user.currency)} →{" "}
+                        {formatMoney(t.balanceAfter, user.currency)}
+                      </div>
                     </div>
-                    <div className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
-                      {new Date(t.createdAt).toLocaleString()} ·{" "}
-                      {formatMoney(t.balanceBefore, user.currency)} →{" "}
-                      {formatMoney(t.balanceAfter, user.currency)}
+                    <div
+                      className="font-mono font-medium text-sm num"
+                      style={{ color: isCredit ? "var(--green)" : "var(--red)" }}
+                    >
+                      {isCredit ? "+" : "-"}
+                      {formatMoney(t.amount, user.currency)}
                     </div>
                   </div>
-                  <div
-                    className="font-mono font-medium text-sm num"
-                    style={{ color: isCredit ? "var(--green)" : "var(--red)" }}
-                  >
-                    {isCredit ? "+" : "-"}
-                    {formatMoney(t.amount, user.currency)}
+                );
+              })}
+              {totalTxPages > 1 && (
+                <div className="flex items-center justify-between pt-2 text-xs font-mono num" style={{ color: "var(--muted)" }}>
+                  <span>
+                    Page {safeTxPage} of {totalTxPages} ({transactions.length} entries)
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={safeTxPage <= 1}
+                      onClick={() => setTxPage((p) => Math.max(1, p - 1))}
+                      className="px-3 h-8 rounded-lg border font-sans font-medium cursor-pointer disabled:opacity-45 hover:bg-[var(--card-2)]"
+                      style={{ borderColor: "var(--border)", backgroundColor: "var(--card)", color: "var(--fg)" }}
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      disabled={safeTxPage >= totalTxPages}
+                      onClick={() => setTxPage((p) => Math.min(totalTxPages, p + 1))}
+                      className="px-3 h-8 rounded-lg border font-sans font-medium cursor-pointer disabled:opacity-45 hover:bg-[var(--card-2)]"
+                      style={{ borderColor: "var(--border)", backgroundColor: "var(--card)", color: "var(--fg)" }}
+                    >
+                      Next
+                    </button>
                   </div>
                 </div>
-              );
-            })
+              )}
+            </>
           )}
         </div>
       </div>

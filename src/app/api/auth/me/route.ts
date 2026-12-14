@@ -6,23 +6,29 @@ export async function GET(request: NextRequest) {
   const user = await getSessionUser();
   if (!user) {
     const optional = request.nextUrl.searchParams.get("optional") === "1";
-    return NextResponse.json({ user: null }, { status: optional ? 200 : 401 });
+    return NextResponse.json(
+      { user: null },
+      { status: optional ? 200 : 401, headers: { "Cache-Control": "private, no-store" } }
+    );
   }
   const cfg = await getSystemConfig();
-  return NextResponse.json({
-    user,
-    config: {
-      siteName: cfg.siteName,
-      upstreamConfigured: Boolean(cfg.effectiveUpstreamApiKey),
-      upiId: cfg.upiId,
-      upiNote: cfg.upiNote,
-      cryptoAddress: cfg.cryptoAddress,
-      cryptoFeePercent: cfg.cryptoFeePercent,
-      affiliatePercent: cfg.affiliatePercent,
-      supportTelegram: cfg.supportTelegram,
-      supportWhatsapp: cfg.supportWhatsapp,
-      supportEmail: cfg.supportEmail,
-      serviceNotices: parseServiceNotices(cfg.serviceNoticesJson),
+  return NextResponse.json(
+    {
+      user,
+      config: {
+        siteName: cfg.siteName,
+        upstreamConfigured: Boolean(cfg.effectiveUpstreamApiKey),
+        upiId: cfg.upiId,
+        upiNote: cfg.upiNote,
+        cryptoAddress: cfg.cryptoAddress,
+        cryptoFeePercent: cfg.cryptoFeePercent,
+        affiliatePercent: cfg.affiliatePercent,
+        supportTelegram: cfg.supportTelegram,
+        supportWhatsapp: cfg.supportWhatsapp,
+        supportEmail: cfg.supportEmail,
+        serviceNotices: parseServiceNotices(cfg.serviceNoticesJson),
+      },
     },
-  });
+    { headers: { "Cache-Control": "private, no-store" } }
+  );
 }

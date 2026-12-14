@@ -15,6 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { RouteLoadingScreen } from "@/components/LoadingScreen";
 import { useTheme } from "@/components/ThemeProvider";
 import { useToast } from "@/components/ToastProvider";
 
@@ -312,9 +313,11 @@ export default function ResetPasswordPage() {
 
           <Suspense
             fallback={
-              <div className="risx-panel p-6 sm:p-8 text-center text-sm" style={{ color: "var(--fg-2)" }}>
-                Loading...
-              </div>
+              <RouteLoadingScreen
+                compact
+                title="Verifying reset token"
+                subtitle="Checking your password reset link"
+              />
             }
           >
             <ResetPasswordForm />

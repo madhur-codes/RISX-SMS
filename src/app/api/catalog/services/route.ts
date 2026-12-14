@@ -9,10 +9,20 @@ export async function GET(request: NextRequest) {
     getSystemConfig(),
   ]);
 
-  return NextResponse.json({
-    configured: servicesRes.configured,
-    services: servicesRes.services,
-    serviceNotices: parseServiceNotices(cfg.serviceNoticesJson),
-    error: servicesRes.error,
-  });
+  return NextResponse.json(
+    {
+      configured: servicesRes.configured,
+      services: servicesRes.services,
+      serviceNotices: parseServiceNotices(cfg.serviceNoticesJson),
+      error: servicesRes.error,
+    },
+    {
+      headers: {
+        "Cache-Control":
+          refresh || servicesRes.error
+            ? "private, no-store"
+            : "public, s-maxage=60, stale-while-revalidate=300",
+      },
+    }
+  );
 }
