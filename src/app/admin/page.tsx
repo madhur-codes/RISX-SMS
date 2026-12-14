@@ -14,6 +14,8 @@ import {
   Wallet,
   ArrowLeft,
   Send,
+  Copy,
+  X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useToast } from "@/components/ToastProvider";
@@ -101,6 +103,14 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
 
   const [creditInputs, setCreditInputs] = useState<Record<string, string>>({});
+  const [resettingUserId, setResettingUserId] = useState<string | null>(null);
+  const [resetResult, setResetResult] = useState<{
+    userEmail: string;
+    mode: "temp_password" | "link";
+    temporaryPassword?: string;
+    resetUrl?: string;
+    sentViaTelegram?: boolean;
+  } | null>(null);
   const [newGiftCode, setNewGiftCode] = useState("");
   const [newGiftAmount, setNewGiftAmount] = useState(50);
   const newGiftMaxUses = 100;
@@ -281,6 +291,43 @@ export default function AdminPage() {
     setCreditInputs((p) => ({ ...p, [userId]: "" }));
     showToast(`Updated balance to ₹${json.balance.toFixed(2)}`, "success");
     load(false);
+  }
+
+  async function handleResetUserPassword(userId: string, mode: "temp_password" | "link") {
+    setResettingUserId(`${userId}:${mode}`);
+    try {
+      const res = await fetch(`/api/admin/users/${userId}/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Password reset failed", "error");
+        return;
+      }
+      setResetResult({
+        userEmail: json.userEmail,
+        mode: json.mode,
+        temporaryPassword: json.temporaryPassword,
+        resetUrl: json.resetUrl,
+        sentViaTelegram: json.sentViaTelegram,
+      });
+      if (json.mode === "temp_password") {
+        showToast(`Temporary password set for ${json.userEmail}`, "success");
+      } else {
+        showToast(
+          json.sentViaTelegram
+            ? "Reset link created and sent via Telegram"
+            : "Reset link created — copy and share with user",
+          "success"
+        );
+      }
+    } catch {
+      showToast("Network error resetting password", "error");
+    } finally {
+      setResettingUserId(null);
+    }
   }
 
   async function createGiftCode(e: React.FormEvent) {
@@ -762,6 +809,56 @@ export default function AdminPage() {
               <Users className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
               <h2 className="text-base font-medium">Users &amp; manual credit</h2>
             </div>
+
+            {resetResult && (
+              <div
+                className="p-3.5 rounded-lg border text-xs space-y-2"
+                style={{
+                  backgroundColor: "var(--card-2)",
+                  borderColor: "var(--primary)",
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium">
+                    {resetResult.mode === "temp_password"
+                      ? `Temporary password for ${resetResult.userEmail}`
+                      : `Reset link for ${resetResult.userEmail}${resetResult.sentViaTelegram ? " (sent via Telegram)" : ""}`}
+                  </span>
+                  <button
+                    onClick={() => setResetResult(null)}
+                    className="p-1 rounded hover:bg-[var(--card)] cursor-pointer"
+                    style={{ color: "var(--muted)" }}
+                    aria-label="Close reset result"
+                  >
+                    <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <code
+                    className="flex-1 px-2.5 py-1.5 rounded border font-mono text-xs truncate select-all"
+                    style={{
+                      backgroundColor: "var(--card)",
+                      borderColor: "var(--border)",
+                      color: "var(--fg)",
+                    }}
+                  >
+                    {resetResult.temporaryPassword || resetResult.resetUrl}
+                  </code>
+                  <button
+                    onClick={() => {
+                      const val = resetResult.temporaryPassword || resetResult.resetUrl || "";
+                      navigator.clipboard?.writeText(val);
+                      showToast("Copied to clipboard", "success");
+                    }}
+                    className="px-2.5 h-7 rounded border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--card)]"
+                    style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
+                  >
+                    <Copy className="w-3 h-3" strokeWidth={1.5} /> Copy
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
               {data.users.map((u) => (
                 <div
@@ -777,7 +874,7 @@ export default function AdminPage() {
                       <span style={{ color: "var(--green)" }}>₹{u.balance.toFixed(2)}</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <input
                       type="number"
                       placeholder="+/- ₹"
@@ -794,6 +891,24 @@ export default function AdminPage() {
                       style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
                     >
                       Apply
+                    </button>
+                    <button
+                      onClick={() => handleResetUserPassword(u.id, "temp_password")}
+                      disabled={resettingUserId !== null}
+                      className="px-2.5 h-8 rounded-lg border text-xs font-medium cursor-pointer hover:bg-[var(--card-hover)] disabled:opacity-50"
+                      style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
+                      title="Generate and set a temporary password"
+                    >
+                      {resettingUserId === `${u.id}:temp_password` ? "..." : "Temp PW"}
+                    </button>
+                    <button
+                      onClick={() => handleResetUserPassword(u.id, "link")}
+                      disabled={resettingUserId !== null}
+                      className="px-2.5 h-8 rounded-lg border text-xs font-medium cursor-pointer hover:bg-[var(--card-hover)] disabled:opacity-50"
+                      style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
+                      title="Generate a 30-min reset link (and send via Telegram if linked)"
+                    >
+                      {resettingUserId === `${u.id}:link` ? "..." : "Reset Link"}
                     </button>
                   </div>
                 </div>

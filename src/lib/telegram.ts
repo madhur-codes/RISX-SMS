@@ -301,6 +301,32 @@ export async function notifyUserDepositResult(params: {
   await sendTelegramMessage(params.telegramId, text).catch(() => {});
 }
 
+export async function sendTelegramPasswordReset(params: {
+  telegramId?: string | null;
+  name: string;
+  resetUrl: string;
+}): Promise<boolean> {
+  if (!params.telegramId) return false;
+  const cfg = await getSystemConfig();
+  if (!cfg.effectiveTelegramBotToken) return false;
+
+  const text = [
+    `🔑 <b>Password Reset Request</b>`,
+    ``,
+    `Hi ${escapeHtml(params.name)}, tap the button below within 30 minutes to set a new password for your ${escapeHtml(cfg.siteName)} account.`,
+    ``,
+    `If you did not request this, ignore this message.`,
+  ].join("\n");
+
+  const res = await sendTelegramMessage(params.telegramId, text, {
+    replyMarkup: {
+      inline_keyboard: [[{ text: "🔑 Reset Password", url: params.resetUrl }]],
+    },
+  }).catch(() => ({ ok: false }));
+
+  return Boolean(res && "ok" in res && res.ok);
+}
+
 export async function notifyReferrerCommission(params: {
   telegramId?: string | null;
   refereeName: string;

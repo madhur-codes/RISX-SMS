@@ -37,9 +37,22 @@ model User {
   transactions       Transaction[]
   depositRequests    DepositRequest[]
   giftRedemptions    GiftRedemption[]
-  commissionsEarned  Commission[]      @relation("CommissionReferrer")
-  commissionsGenerated Commission[]    @relation("CommissionReferee")
-  webhookDeliveries  WebhookDelivery[]
+  commissionsEarned    Commission[]         @relation("CommissionReferrer")
+  commissionsGenerated Commission[]         @relation("CommissionReferee")
+  webhookDeliveries    WebhookDelivery[]
+  passwordResetTokens  PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model Order {
