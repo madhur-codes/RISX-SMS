@@ -9,7 +9,7 @@ export function hashResetToken(rawToken: string): string {
 }
 
 export function buildResetUrl(origin: string, rawToken: string): string {
-  const base = (process.env.NEXT_PUBLIC_APP_URL || origin || "https://risx-sms.vercel.app").replace(
+  const base = (process.env.NEXT_PUBLIC_APP_URL || origin || "https://risxsms.vercel.app").replace(
     /\/+$/,
     ""
   );

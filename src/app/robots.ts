@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://risx-sms.vercel.app").replace(/\/+$/, "");
+const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://risxsms.vercel.app").replace(/\/+$/, "");
 
 export default function robots(): MetadataRoute.Robots {
   return {
