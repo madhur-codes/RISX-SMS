@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://risxsms.vercel.app").replace(/\/+$/, "");
+const baseUrl = (process.env.NEXT_PUBLIC_CANONICAL_URL || "https://risxsms.vercel.app").replace(/\/+$/, "");
 const lastModified = "2026-12-14T00:00:00.000Z";
 
 export default function sitemap(): MetadataRoute.Sitemap {
