@@ -55,6 +55,18 @@ model PasswordResetToken {
   @@index([userId, createdAt])
 }
 
+model EmailOtp {
+  id        String    @id @default(cuid())
+  email     String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email, createdAt])
+}
+
 model Order {
   id                   Int       @id @default(autoincrement())
   userId               String

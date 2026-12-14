@@ -1,40 +1,24 @@
 import nodemailer from "nodemailer";
 
-export async function sendPasswordResetEmail(params: {
+interface EmailPayload {
   to: string;
-  name: string;
-  resetUrl: string;
+  subject: string;
+  text: string;
+  html: string;
   siteName?: string;
-}): Promise<{ sent: boolean; provider?: "resend" | "smtp"; error?: string }> {
-  const site = params.siteName || process.env.NEXT_PUBLIC_SITE_NAME || "RISX-SMS";
-  const from = process.env.EMAIL_FROM || `${site} <no-reply@risxsms.pro>`;
-  const subject = `${site} password reset link`;
-  const text = [
-    `Hi ${params.name},`,
-    ``,
-    `We received a request to reset your ${site} password.`,
-    `Open this link within 30 minutes to choose a new password:`,
-    params.resetUrl,
-    ``,
-    `If you did not request this, you can safely ignore this email.`,
-  ].join("\n");
+}
 
-  const html = `
-    <div style="font-family:Inter,system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#0b0d14;color:#eef0f5;border-radius:12px;">
-      <h2 style="margin:0 0 12px;font-size:18px;font-weight:600;">Reset your ${site} password</h2>
-      <p style="margin:0 0 16px;color:#a3a9b8;font-size:14px;line-height:1.6;">
-        Hi ${params.name}, we received a request to reset your account password. This link expires in 30 minutes.
-      </p>
-      <p style="margin:0 0 20px;">
-        <a href="${params.resetUrl}" style="display:inline-block;padding:10px 18px;background:#3b82f6;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:500;">
-          Reset password
-        </a>
-      </p>
-      <p style="margin:0;color:#7a8296;font-size:12px;word-break:break-all;">
-        Or copy this URL: ${params.resetUrl}
-      </p>
-    </div>
-  `;
+interface EmailResult {
+  sent: boolean;
+  provider?: "resend" | "smtp";
+  error?: string;
+}
+
+async function sendTransactionalEmail(params: EmailPayload): Promise<EmailResult> {
+  const site = params.siteName || process.env.NEXT_PUBLIC_SITE_NAME || "RISX-SMS";
+  const from =
+    process.env.EMAIL_FROM ||
+    (process.env.SMTP_USER ? `${site} <${process.env.SMTP_USER}>` : `${site} <no-reply@risxsms.pro>`);
 
   if (process.env.RESEND_API_KEY) {
     try {
@@ -47,9 +31,9 @@ export async function sendPasswordResetEmail(params: {
         body: JSON.stringify({
           from,
           to: [params.to],
-          subject,
-          text,
-          html,
+          subject: params.subject,
+          text: params.text,
+          html: params.html,
         }),
       });
       if (!res.ok) {
@@ -78,7 +62,13 @@ export async function sendPasswordResetEmail(params: {
           pass: process.env.SMTP_PASS,
         },
       });
-      await transporter.sendMail({ from, to: params.to, subject, text, html });
+      await transporter.sendMail({
+        from,
+        to: params.to,
+        subject: params.subject,
+        text: params.text,
+        html: params.html,
+      });
       return { sent: true, provider: "smtp" };
     } catch (err) {
       return {
@@ -90,4 +80,79 @@ export async function sendPasswordResetEmail(params: {
   }
 
   return { sent: false, error: "No email provider configured" };
+}
+
+export async function sendPasswordResetEmail(params: {
+  to: string;
+  name: string;
+  resetUrl: string;
+  siteName?: string;
+}): Promise<EmailResult> {
+  const site = params.siteName || process.env.NEXT_PUBLIC_SITE_NAME || "RISX-SMS";
+  const subject = `${site} password reset link`;
+  const text = [
+    `Hi ${params.name},`,
+    ``,
+    `We received a request to reset your ${site} password.`,
+    `Open this link within 30 minutes to choose a new password:`,
+    params.resetUrl,
+    ``,
+    `If you did not request this, you can safely ignore this email.`,
+  ].join("\n");
+
+  const html = `
+    <div style="font-family:Inter,system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#0b0d14;color:#eef0f5;border-radius:12px;">
+      <h2 style="margin:0 0 12px;font-size:18px;font-weight:600;">Reset your ${site} password</h2>
+      <p style="margin:0 0 16px;color:#a3a9b8;font-size:14px;line-height:1.6;">
+        Hi ${params.name}, we received a request to reset your account password. This link expires in 30 minutes.
+      </p>
+      <p style="margin:0 0 20px;">
+        <a href="${params.resetUrl}" style="display:inline-block;padding:10px 18px;background:#3b82f6;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:500;">
+          Reset password
+        </a>
+      </p>
+      <p style="margin:0;color:#7a8296;font-size:12px;word-break:break-all;">
+        Or copy this URL: ${params.resetUrl}
+      </p>
+    </div>
+  `;
+
+  return sendTransactionalEmail({ to: params.to, subject, text, html, siteName: site });
+}
+
+export async function sendSignupOtpEmail(params: {
+  to: string;
+  name: string;
+  otp: string;
+  siteName?: string;
+}): Promise<EmailResult> {
+  const site = params.siteName || process.env.NEXT_PUBLIC_SITE_NAME || "RISX-SMS";
+  const subject = `${params.otp} is your ${site} verification code`;
+  const text = [
+    `Hi ${params.name},`,
+    ``,
+    `Use this 6-digit verification code to complete your ${site} signup:`,
+    params.otp,
+    ``,
+    `This code expires in 10 minutes. If you did not request this, you can safely ignore this email.`,
+  ].join("\n");
+
+  const html = `
+    <div style="font-family:Inter,system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#0b0d14;color:#eef0f5;border-radius:12px;">
+      <h2 style="margin:0 0 12px;font-size:18px;font-weight:600;">Verify your ${site} email</h2>
+      <p style="margin:0 0 16px;color:#a3a9b8;font-size:14px;line-height:1.6;">
+        Hi ${params.name}, enter the verification code below to finish creating your account. It expires in 10 minutes.
+      </p>
+      <div style="margin:0 0 20px;padding:14px 18px;background:#11141c;border:1px solid #262c3d;border-radius:8px;text-align:center;">
+        <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:28px;font-weight:600;letter-spacing:8px;color:#ffffff;">
+          ${params.otp}
+        </span>
+      </div>
+      <p style="margin:0;color:#7a8296;font-size:12px;">
+        If you did not try to create an account, you can safely ignore this email.
+      </p>
+    </div>
+  `;
+
+  return sendTransactionalEmail({ to: params.to, subject, text, html, siteName: site });
 }

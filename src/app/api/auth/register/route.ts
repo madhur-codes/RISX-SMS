@@ -6,6 +6,7 @@ import {
   hashPassword,
   setSessionCookie,
 } from "@/lib/auth";
+import { verifyAndConsumeSignupOtp } from "@/lib/signup-otp";
 
 export async function POST(request: Request) {
   try {
@@ -13,6 +14,7 @@ export async function POST(request: Request) {
     const name = String(body.name || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
+    const otp = String(body.otp || "").trim();
     const telegramUsername = body.telegramUsername
       ? String(body.telegramUsername).trim()
       : null;
@@ -33,6 +35,11 @@ export async function POST(request: Request) {
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
       return NextResponse.json({ error: "An account with this email already exists" }, { status: 409 });
+    }
+
+    const otpCheck = await verifyAndConsumeSignupOtp(email, otp);
+    if (!otpCheck.ok) {
+      return NextResponse.json({ error: otpCheck.error }, { status: 400 });
     }
 
     let referredById: string | null = null;
