@@ -141,6 +141,45 @@ export function applyMarkup(
   return round2(base + added);
 }
 
+export const POPULAR_SERVICE_CODES = [
+  "wa",
+  "tg",
+  "ig",
+  "go",
+  "fb",
+  "tw",
+  "ds",
+  "fu",
+  "am",
+  "mm",
+  "nf",
+  "ot",
+  "vi",
+  "oi",
+  "tk",
+  "lf",
+  "ki",
+  "pf",
+  "ub",
+  "ol",
+  "xt",
+  "ge",
+  "ka",
+] as const;
+
+const POPULAR_RANK = new Map<string, number>(
+  POPULAR_SERVICE_CODES.map((code, idx) => [code, idx])
+);
+
+export function sortServicesWithPopularFirst(list: UpstreamService[]): UpstreamService[] {
+  return [...list].sort((a, b) => {
+    const rankA = POPULAR_RANK.get(a.code.toLowerCase()) ?? Number.MAX_SAFE_INTEGER;
+    const rankB = POPULAR_RANK.get(b.code.toLowerCase()) ?? Number.MAX_SAFE_INTEGER;
+    if (rankA !== rankB) return rankA - rankB;
+    return 0;
+  });
+}
+
 // Curated fallback catalog shown only when SASTASMS_API_KEY is not configured yet
 export const FALLBACK_SERVICES: UpstreamService[] = [
   { code: "tg", name: "Telegram", price: 12.99, currency: "INR", available: 999, multi_sms: true, expires_in: 1200 },
@@ -299,7 +338,7 @@ export async function fetchUpstreamServices(forceRefresh = false): Promise<{
     };
   }
 
-  const cacheKey = `services:wa-single-v3:${cfg.markupPercent}:${cfg.minMarkupInr}`;
+  const cacheKey = `services:popular-v4:${cfg.markupPercent}:${cfg.minMarkupInr}`;
   if (!forceRefresh) {
     const cached = getCached<UpstreamService[]>(cacheKey);
     if (cached) return { configured: true, services: cached };
@@ -327,12 +366,14 @@ export async function fetchUpstreamServices(forceRefresh = false): Promise<{
       };
     }
 
-    const list = Object.values(res.data.services || {})
-      .filter((svc) => !isHiddenService(svc.code, svc.name))
-      .map((svc) => ({
-        ...svc,
-        price: applyMarkup(svc.price, cfg.markupPercent, cfg.minMarkupInr, svc.code, svc.name),
-      }));
+    const list = sortServicesWithPopularFirst(
+      Object.values(res.data.services || {})
+        .filter((svc) => !isHiddenService(svc.code, svc.name))
+        .map((svc) => ({
+          ...svc,
+          price: applyMarkup(svc.price, cfg.markupPercent, cfg.minMarkupInr, svc.code, svc.name),
+        }))
+    );
 
     setCached(cacheKey, list, 120_000, 600_000);
     return { configured: true, services: list };

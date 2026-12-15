@@ -24,8 +24,6 @@ export async function GET(request: NextRequest) {
         cryptoFeePercent: cfg.cryptoFeePercent,
         affiliatePercent: cfg.affiliatePercent,
         supportTelegram: cfg.supportTelegram,
-        supportWhatsapp: cfg.supportWhatsapp,
-        supportEmail: cfg.supportEmail,
         serviceNotices: parseServiceNotices(cfg.serviceNoticesJson),
       },
     },

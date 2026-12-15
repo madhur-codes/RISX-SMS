@@ -1,4 +1,4 @@
-import { Mail, Send, HelpCircle } from "lucide-react";
+import { Send, HelpCircle, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -15,28 +15,27 @@ export default function ContactPage() {
           </p>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-5">
-          <div className="risx-card p-6 space-y-3">
-            <Send className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
-            <h2 className="font-medium text-base">Telegram support</h2>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--fg-2)" }}>
-              Fastest response for deposit approvals, API keys, and bulk inquiries.
+        <div className="risx-card p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2">
+              <Send className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--primary)" }} />
+              <h2 className="font-medium text-base">Telegram support</h2>
+            </div>
+            <p className="text-sm leading-relaxed max-w-xl" style={{ color: "var(--fg-2)" }}>
+              Fastest response for deposit approvals, API keys, and order assistance.
             </p>
             <div className="text-sm font-mono" style={{ color: "var(--primary)" }}>
               @RISXSMS_Support
             </div>
           </div>
-
-          <div className="risx-card p-6 space-y-3">
-            <Mail className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
-            <h2 className="font-medium text-base">Email support</h2>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--fg-2)" }}>
-              For billing questions, partnership inquiries, and compliance requests.
-            </p>
-            <div className="text-sm font-mono" style={{ color: "var(--primary)" }}>
-              support@risxsms.pro
-            </div>
-          </div>
+          <a
+            href="https://t.me/RISXSMS_Support"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="risx-btn-primary px-5 h-10 rounded-lg text-sm font-medium inline-flex items-center justify-center gap-2 shrink-0"
+          >
+            Message on Telegram <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
+          </a>
         </div>
 
         <div className="risx-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

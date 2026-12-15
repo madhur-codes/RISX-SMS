@@ -3,6 +3,7 @@ import { prisma } from "./prisma";
 import { getSystemConfig, parseServiceNotices } from "./config";
 import { generateApiKey, generateReferralCode, hashPassword } from "./auth";
 import { round2 } from "./currency";
+import { formatPhoneWithCountryCode } from "./phone";
 import { awardDepositReferralCommission } from "./affiliate";
 import { buildUpiPaymentUri, generateQrPngBuffer } from "./payment-qr";
 import {
@@ -164,6 +165,7 @@ export function buildOrderCard(order: {
   id: number;
   serviceName: string;
   serviceCode: string;
+  countryCode?: string | null;
   countryName: string;
   phoneNumber: string | null;
   sellPrice: number;
@@ -199,10 +201,16 @@ export function buildOrderCard(order: {
     ? Math.max(0, Math.ceil((order.expiresAt.getTime() - Date.now()) / 60000))
     : null;
 
+  const formattedPhone = formatPhoneWithCountryCode(
+    order.phoneNumber,
+    order.countryCode,
+    order.countryName
+  );
+
   const lines = [
     `📦 <b>Order #${order.id}</b> — ${escapeHtml(order.serviceName)}`,
     `🌍 Country: <b>${escapeHtml(order.countryName)}</b>`,
-    `📱 Number: <code>${escapeHtml(order.phoneNumber || "Assigning...")}</code>`,
+    `📱 Number: <code>${escapeHtml(formattedPhone || "Assigning...")}</code>`,
     `💰 Price: <b>₹${order.sellPrice.toFixed(2)}</b>${order.refunded ? " (Refunded)" : ""}`,
     `📊 Status: <b>${statusBadge[order.status] || escapeHtml(order.status)}</b>`,
   ];
@@ -594,12 +602,15 @@ async function showOrdersList(
     failed: "⚠️",
   };
 
-  const buttons: InlineKeyboardButton[][] = orders.map((o) => [
-    {
-      text: `${iconMap[o.status] || "•"} #${o.id} ${o.serviceName.slice(0, 12)} | ${o.phoneNumber || "N/A"}${o.otpCode ? ` (${o.otpCode})` : ""}`,
-      callback_data: `ord:view:${o.id}`,
-    },
-  ]);
+  const buttons: InlineKeyboardButton[][] = orders.map((o) => {
+    const formattedPhone = formatPhoneWithCountryCode(o.phoneNumber, o.countryCode, o.countryName);
+    return [
+      {
+        text: `${iconMap[o.status] || "•"} #${o.id} ${o.serviceName.slice(0, 12)} | ${formattedPhone || "N/A"}${o.otpCode ? ` (${o.otpCode})` : ""}`,
+        callback_data: `ord:view:${o.id}`,
+      },
+    ];
+  });
 
   if (totalPages > 1) {
     const nav: InlineKeyboardButton[] = [];
@@ -733,8 +744,6 @@ async function showSupportScreen(chatId: number | string, messageId?: number) {
     `🆘 <b>Customer Support</b>`,
     ``,
     `✈️ Telegram: ${escapeHtml(cfg.supportTelegram)}`,
-    `💬 WhatsApp: ${escapeHtml(cfg.supportWhatsapp)}`,
-    `📧 Email: ${escapeHtml(cfg.supportEmail)}`,
     ``,
     `If an OTP isn't received, tap <b>Cancel & Refund</b> on the order for an instant automatic wallet refund.`,
   ];

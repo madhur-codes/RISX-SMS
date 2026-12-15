@@ -3,6 +3,7 @@
 import { memo, useEffect, useState } from "react";
 import { CheckCircle2, Clock, Copy, RotateCcw, XCircle } from "lucide-react";
 import { formatMoney } from "@/lib/currency";
+import { formatPhoneWithCountryCode } from "@/lib/phone";
 import { useToast } from "@/components/ToastProvider";
 import type { OrderRecord } from "./types";
 
@@ -41,6 +42,12 @@ export const ActiveOrdersGrid = memo(function ActiveOrdersGrid({
             Math.floor((nowMs - new Date(ord.createdAt).getTime()) / 1000)
         );
 
+        const formattedPhone = formatPhoneWithCountryCode(
+          ord.phoneNumber,
+          ord.countryCode,
+          ord.countryName
+        );
+
         return (
           <div key={ord.id} className="risx-card-2 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -70,12 +77,12 @@ export const ActiveOrdersGrid = memo(function ActiveOrdersGrid({
               style={{ backgroundColor: "var(--bg-deep)", borderColor: "var(--border)" }}
             >
               <code className="font-mono font-medium text-base num">
-                {ord.phoneNumber || "Assigning"}
+                {formattedPhone || "Assigning"}
               </code>
-              {ord.phoneNumber && (
+              {formattedPhone && (
                 <button
                   onClick={async () => {
-                    await navigator.clipboard.writeText(ord.phoneNumber || "");
+                    await navigator.clipboard.writeText(formattedPhone);
                     showToast("Number copied", "success");
                   }}
                   className="px-2.5 h-7 rounded border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--card-2)]"

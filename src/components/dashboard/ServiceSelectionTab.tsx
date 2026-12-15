@@ -15,6 +15,7 @@ import {
   Globe,
 } from "lucide-react";
 import { formatMoney } from "@/lib/currency";
+import { formatPhoneWithCountryCode } from "@/lib/phone";
 import { useToast } from "@/components/ToastProvider";
 import { SkeletonRows } from "@/components/LoadingScreen";
 import { ActiveOrdersGrid } from "./ActiveOrderCard";
@@ -26,6 +27,8 @@ import type {
   PublicConfig,
   ServiceItem,
 } from "./types";
+
+const POPULAR_CODES = new Set(["wa", "tg", "ig", "go", "fb", "tw", "ds", "fu", "am", "mm", "nf", "ot", "vi", "oi"]);
 
 const TIPS = [
   { title: "Enter OTP quickly", desc: "Submit the virtual number promptly before provider timeout" },
@@ -150,9 +153,17 @@ export function ServiceSelectionTab({
     return [...offers].sort((a, b) => b.qty - a.qty).slice(0, 4);
   }, [offers]);
 
-  const telegramPinned = useMemo(
-    () => services.find((s) => s.code === "tg") || services[0] || null,
-    [services]
+  const popularQuickList = useMemo(
+    () =>
+      services
+        .filter((s) => {
+          if (!POPULAR_CODES.has(s.code.toLowerCase())) return false;
+          if (otpFilter === "single" && s.multi_sms) return false;
+          if (otpFilter === "multi" && !s.multi_sms) return false;
+          return true;
+        })
+        .slice(0, 4),
+    [services, otpFilter]
   );
 
   async function toggleCountryExpand(countryCode: string) {
@@ -197,7 +208,12 @@ export function ServiceSelectionTab({
         showToast(data.error || data.code || "Purchase failed", "error");
         return;
       }
-      showToast(`Number assigned: ${data.order.phoneNumber}`, "success");
+      const formatted = formatPhoneWithCountryCode(
+        data.order.phoneNumber,
+        data.order.countryCode,
+        data.order.countryName
+      );
+      showToast(`Number assigned: ${formatted || data.order.phoneNumber}`, "success");
       onOrderPurchased(data.order);
     } catch {
       showToast("Network error purchasing number", "error");
@@ -245,7 +261,12 @@ export function ServiceSelectionTab({
         showToast(data.error || "Re-get failed", "error");
         return;
       }
-      showToast(`Number re-assigned: ${data.order.phoneNumber}`, "success");
+      const formatted = formatPhoneWithCountryCode(
+        data.order.phoneNumber,
+        data.order.countryCode,
+        data.order.countryName
+      );
+      showToast(`Number re-assigned: ${formatted || data.order.phoneNumber}`, "success");
       onOrderPurchased(data.order);
     } catch {
       showToast("Failed to re-get number", "error");
@@ -411,49 +432,45 @@ export function ServiceSelectionTab({
             />
           </div>
 
-          {telegramPinned && !serviceSearch && (
-            <button
-              onClick={() => onSelectService(telegramPinned)}
-              className="w-full p-3 rounded-lg border flex items-center justify-between text-left transition-colors cursor-pointer"
-              style={{
-                backgroundColor:
-                  selectedService?.code === telegramPinned.code ? "var(--card-hover)" : "var(--card-2)",
-                borderColor:
-                  selectedService?.code === telegramPinned.code ? "var(--primary)" : "var(--border)",
-              }}
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  className="w-8 h-8 rounded-md border flex items-center justify-center font-mono text-xs"
-                  style={{
-                    backgroundColor: "var(--card)",
-                    borderColor: "var(--border-2)",
-                    color: "var(--fg-2)",
-                  }}
-                >
-                  {telegramPinned.code.slice(0, 2)}
-                </span>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-sm">{telegramPinned.name}</span>
-                    <span className="text-xs font-mono" style={{ color: "var(--primary)" }}>
-                      Popular
-                    </span>
-                  </div>
-                  <span className="text-xs" style={{ color: "var(--muted)" }}>
-                    {telegramPinned.multi_sms ? "Multi OTP" : "Single OTP"}
-                  </span>
-                </div>
+          {popularQuickList.length > 0 && !serviceSearch && (
+            <div className="space-y-1.5">
+              <div className="text-xs font-medium" style={{ color: "var(--muted)" }}>
+                Popular services
               </div>
-              <div className="font-mono font-medium text-sm num" style={{ color: "var(--green)" }}>
-                {formatMoney(telegramPinned.price, user.currency)}
+              <div className="grid grid-cols-2 gap-2">
+                {popularQuickList.map((svc) => {
+                  const isSel = selectedService?.code === svc.code;
+                  return (
+                    <button
+                      key={`pop-${svc.code}`}
+                      type="button"
+                      onClick={() => onSelectService(svc)}
+                      className="p-2.5 rounded-lg border flex items-center justify-between gap-2 text-left transition-colors cursor-pointer hover:bg-[var(--card-hover)]"
+                      style={{
+                        backgroundColor: isSel ? "var(--card-hover)" : "var(--card-2)",
+                        borderColor: isSel ? "var(--primary)" : "var(--border)",
+                      }}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-medium text-xs truncate">{svc.name}</div>
+                        <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                          {svc.multi_sms ? "Multi OTP" : "Single OTP"}
+                        </div>
+                      </div>
+                      <div className="font-mono font-medium text-xs shrink-0 num" style={{ color: "var(--green)" }}>
+                        {formatMoney(svc.price, user.currency)}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
-            </button>
+            </div>
           )}
 
           <div className="space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
             {filteredServices.map((svc) => {
               const active = selectedService?.code === svc.code;
+              const isPopular = POPULAR_CODES.has(svc.code.toLowerCase());
               return (
                 <button
                   key={svc.code}
@@ -476,7 +493,14 @@ export function ServiceSelectionTab({
                       {svc.code.slice(0, 2)}
                     </span>
                     <div className="min-w-0">
-                      <div className="font-medium text-sm truncate">{svc.name}</div>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-medium text-sm truncate">{svc.name}</span>
+                        {isPopular && (
+                          <span className="text-[11px] font-mono shrink-0" style={{ color: "var(--primary)" }}>
+                            Popular
+                          </span>
+                        )}
+                      </div>
                       <span className="text-xs" style={{ color: "var(--muted)" }}>
                         {svc.multi_sms ? "Multi OTP" : "Single OTP"}
                       </span>
@@ -772,7 +796,7 @@ export function ServiceSelectionTab({
               <div>
                 <div className="font-medium text-sm">Customer support</div>
                 <div className="text-xs" style={{ color: "var(--muted)" }}>
-                  Telegram and email assistance
+                  24/7 Telegram assistance
                 </div>
               </div>
             </div>

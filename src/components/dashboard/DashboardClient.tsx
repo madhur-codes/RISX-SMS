@@ -30,6 +30,7 @@ import { DashboardSkeleton, SkeletonRows } from "@/components/LoadingScreen";
 import { useTheme } from "@/components/ThemeProvider";
 import { useToast } from "@/components/ToastProvider";
 import { CURRENCY_META, formatMoney } from "@/lib/currency";
+import { formatPhoneWithCountryCode } from "@/lib/phone";
 import { ServiceSelectionTab } from "./ServiceSelectionTab";
 import { playNotificationBeep } from "./sound";
 import type {
@@ -273,7 +274,12 @@ export function DashboardClient() {
       return;
     }
     if (user?.soundOnNumber) playNotificationBeep("number");
-    showToast(`Number assigned: ${data.order.phoneNumber}`, "success");
+    const formatted = formatPhoneWithCountryCode(
+      data.order.phoneNumber,
+      data.order.countryCode,
+      data.order.countryName
+    );
+    showToast(`Number assigned: ${formatted || data.order.phoneNumber}`, "success");
     setTab("service");
     loadOrders(false);
     loadMe();

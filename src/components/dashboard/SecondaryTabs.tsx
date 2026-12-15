@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { formatMoney } from "@/lib/currency";
+import { formatPhoneWithCountryCode } from "@/lib/phone";
 import { useToast } from "@/components/ToastProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import type {
@@ -103,7 +104,7 @@ export function OrderHistoryTab({
       o.id,
       o.serviceName,
       o.countryName,
-      o.phoneNumber || "",
+      formatPhoneWithCountryCode(o.phoneNumber, o.countryCode, o.countryName) || "",
       o.status,
       o.otpCode || "",
       o.sellPrice.toFixed(2),
@@ -279,7 +280,7 @@ export function OrderHistoryTab({
                       </span>
                     </div>
                     <div className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
-                      {o.countryName} · {o.phoneNumber || "N/A"} ·{" "}
+                      {o.countryName} · {formatPhoneWithCountryCode(o.phoneNumber, o.countryCode, o.countryName) || "N/A"} ·{" "}
                       {new Date(o.createdAt).toLocaleString()}
                     </div>
                   </div>

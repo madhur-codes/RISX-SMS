@@ -60,7 +60,6 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>Telegram: @RISXSMS_Support</li>
-            <li>Email: support@risxsms.pro</li>
           </ul>
         </div>
 

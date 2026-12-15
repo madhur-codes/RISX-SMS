@@ -35,8 +35,6 @@ export interface PublicConfig {
   cryptoFeePercent: number;
   affiliatePercent: number;
   supportTelegram: string;
-  supportWhatsapp: string;
-  supportEmail: string;
   serviceNotices: Record<string, string>;
 }
 

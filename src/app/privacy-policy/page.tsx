@@ -11,7 +11,7 @@ export default function PrivacyPolicyPage() {
         <div className="risx-card p-6 space-y-4 text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
           <p>RISX-SMS stores only essential account credentials (name, email, hashed passwords), API keys, wallet transaction logs, and order telemetry required to deliver OTP verification numbers.</p>
           <p>Passwords are encrypted using strong salted bcrypt hashing. Payment references submitted for manual UPI or cryptocurrency top-ups are reviewed solely to credit your account balance.</p>
-          <p>We do not sell personal account details to third parties. Contact support@risxsms.pro for data deletion requests.</p>
+          <p>We do not sell personal account details to third parties. Contact @RISXSMS_Support on Telegram for data deletion requests.</p>
         </div>
       </main>
       <SiteFooter />
