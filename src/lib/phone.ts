@@ -223,6 +223,13 @@ const DIAL_CODE_BY_NAME: Record<string, string> = {
   japan: "81",
 };
 
+const KNOWN_DIAL_CODES_DESC = Array.from(
+  new Set([
+    ...Object.values(DIAL_CODE_BY_COUNTRY_ID),
+    ...Object.values(DIAL_CODE_BY_NAME),
+  ])
+).sort((a, b) => b.length - a.length);
+
 export function formatPhoneWithCountryCode(
   rawPhone: string | null | undefined,
   countryCode?: string | null,
@@ -231,7 +238,9 @@ export function formatPhoneWithCountryCode(
   if (!rawPhone) return null;
   const trimmed = rawPhone.trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith("+")) return trimmed;
+
+  // Preserve already-spaced "+CC NNNN" format
+  if (/^\+\d{1,3}\s+\d+$/.test(trimmed)) return trimmed;
 
   const digits = trimmed.replace(/\D/g, "");
   if (!digits) return trimmed;
@@ -242,8 +251,20 @@ export function formatPhoneWithCountryCode(
     DIAL_CODE_BY_COUNTRY_ID[cleanCode] ||
     (cleanName ? DIAL_CODE_BY_NAME[cleanName] : undefined);
 
-  if (dialCode && !digits.startsWith(dialCode) && digits.length <= 10) {
-    return `+${dialCode}${digits}`;
+  if (dialCode) {
+    if (digits.startsWith(dialCode) && digits.length > dialCode.length) {
+      return `+${dialCode} ${digits.slice(dialCode.length)}`;
+    }
+    if (!digits.startsWith(dialCode) && digits.length <= 10) {
+      return `+${dialCode} ${digits}`;
+    }
+  }
+
+  const matchedPrefix = KNOWN_DIAL_CODES_DESC.find(
+    (code) => digits.startsWith(code) && digits.length - code.length >= 6
+  );
+  if (matchedPrefix) {
+    return `+${matchedPrefix} ${digits.slice(matchedPrefix.length)}`;
   }
 
   return `+${digits}`;
