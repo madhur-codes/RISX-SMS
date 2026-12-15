@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+
+export const metadata: Metadata = {
+  title: "Cookie Policy",
+  description: "Session and preference cookie usage on RISX-SMS.",
+  alternates: { canonical: "/cookie-policy" },
+  robots: { index: false, follow: true },
+};
 
 export default function CookiePolicyPage() {
   return (

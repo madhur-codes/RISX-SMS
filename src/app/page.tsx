@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
 import {
@@ -50,10 +51,43 @@ async function getPopularPreview() {
   }
 }
 
+const siteUrl = (process.env.NEXT_PUBLIC_CANONICAL_URL || "https://risxsms.vercel.app").replace(/\/+$/, "");
+
+export const metadata: Metadata = {
+  title: "RISX-SMS — Cheapest Virtual Numbers For OTP",
+  description:
+    "Instant virtual phone numbers for SMS OTP verification across 180+ countries and 2,900+ apps. Fast delivery, Telegram bot, API, and automatic refunds.",
+  alternates: {
+    canonical: "/",
+  },
+};
+
 export default async function HomePage() {
   const popularPreview = await getPopularPreview();
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        name: "RISX-SMS",
+        alternateName: ["RISX SMS", "RISX-SMS OTP"],
+        url: siteUrl,
+      },
+      {
+        "@type": "Organization",
+        name: "RISX-SMS",
+        url: siteUrl,
+        logo: `${siteUrl}/icon`,
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <SiteHeader />
 
       <main className="flex-1">

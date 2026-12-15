@@ -1,7 +1,17 @@
+import type { Metadata } from "next";
 import { Send, HelpCircle, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+
+export const metadata: Metadata = {
+  title: "Contact & Support",
+  description:
+    "Reach RISX-SMS support 24/7 on Telegram for deposits, OTP activations, or developer API assistance.",
+  alternates: {
+    canonical: "/contact",
+  },
+};
 
 export default function ContactPage() {
   return (

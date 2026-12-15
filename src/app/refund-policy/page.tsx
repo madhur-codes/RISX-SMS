@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+
+export const metadata: Metadata = {
+  title: "Refund Policy",
+  description: "Automatic wallet refund rules for cancelled or expired OTP activations on RISX-SMS.",
+  alternates: { canonical: "/refund-policy" },
+  robots: { index: false, follow: true },
+};
 
 export default function RefundPolicyPage() {
   return (

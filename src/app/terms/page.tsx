@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+
+export const metadata: Metadata = {
+  title: "Terms of Service",
+  description: "Terms of service and acceptable use policy for RISX-SMS virtual numbers.",
+  alternates: { canonical: "/terms" },
+  robots: { index: false, follow: true },
+};
 
 export default function TermsPage() {
   return (

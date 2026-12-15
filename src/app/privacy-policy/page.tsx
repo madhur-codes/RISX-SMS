@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description: "How RISX-SMS handles account credentials, telemetry, and data protection.",
+  alternates: { canonical: "/privacy-policy" },
+  robots: { index: false, follow: true },
+};
 
 export default function PrivacyPolicyPage() {
   return (

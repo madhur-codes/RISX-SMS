@@ -15,6 +15,7 @@ export const metadata: Metadata = {
     "Instant SMS verification with virtual numbers from 180+ countries. Powered by high-speed OTP routing, webhooks, and developer API.",
   keywords: [
     "RISX-SMS",
+    "RISX SMS",
     "virtual numbers",
     "OTP verification",
     "SMS verification",
@@ -23,9 +24,6 @@ export const metadata: Metadata = {
     "WhatsApp OTP",
     "Telegram OTP",
   ],
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     type: "website",
     url: baseUrl,

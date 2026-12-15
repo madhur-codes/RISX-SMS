@@ -1,7 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Cpu, Server, Radio } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+
+export const metadata: Metadata = {
+  title: "Earn & Supplier Program",
+  description:
+    "Monetize SIM hardware and wholesale routes or earn 20% affiliate commissions with RISX-SMS.",
+  alternates: {
+    canonical: "/earn",
+  },
+};
 
 export default function EarnPage() {
   return (
