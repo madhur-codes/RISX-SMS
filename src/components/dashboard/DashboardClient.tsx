@@ -24,6 +24,8 @@ import {
   BookOpen,
   Menu,
   X,
+  Plus,
+  LayoutGrid,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { DashboardSkeleton, SkeletonRows } from "@/components/LoadingScreen";
@@ -125,17 +127,17 @@ export function DashboardClient() {
 
   const [loadingInit, setLoadingInit] = useState(true);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
-  const [initialCountryOffers, setInitialCountryOffers] = useState<{
-    serviceCode: string;
-    offers: CountryOffer[];
-  } | null>(null);
+  const [totalServicesCount, setTotalServicesCount] = useState(0);
+  const [prefetchedOffers, setPrefetchedOffers] = useState<Record<string, CountryOffer[]>>({});
   const [depositOpen, setDepositOpen] = useState(false);
   const [soundOpen, setSoundOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
   const knownCodesRef = useRef<Record<number, string | null>>({});
   const soundOnCodeRef = useRef<boolean>(false);
+  const fullCatalogLoadedRef = useRef<boolean>(false);
 
   useEffect(() => {
     soundOnCodeRef.current = Boolean(user?.soundOnCode);
@@ -160,9 +162,31 @@ export function DashboardClient() {
       const data = await res.json();
       const list: ServiceItem[] = Array.isArray(data.services) ? data.services : [];
       setServices(list);
-      setSelectedService((prev) => prev || list.find((s) => s.code === "tg") || list[0] || null);
+      setTotalServicesCount(typeof data.totalCount === "number" ? data.totalCount : list.length);
+      fullCatalogLoadedRef.current = true;
+      setSelectedService((prev) => prev || list.find((s) => s.code === "wa") || list[0] || null);
     } finally {
       setLoadingCatalog(false);
+    }
+  }, []);
+
+  const ensureFullCatalog = useCallback(async () => {
+    if (fullCatalogLoadedRef.current) return;
+    fullCatalogLoadedRef.current = true;
+    try {
+      const res = await fetch("/api/catalog/services");
+      if (!res.ok) {
+        fullCatalogLoadedRef.current = false;
+        return;
+      }
+      const data = await res.json();
+      const list: ServiceItem[] = Array.isArray(data.services) ? data.services : [];
+      if (list.length > 0) {
+        setServices(list);
+        setTotalServicesCount(typeof data.totalCount === "number" ? data.totalCount : list.length);
+      }
+    } catch {
+      fullCatalogLoadedRef.current = false;
     }
   }, []);
 
@@ -194,24 +218,43 @@ export function DashboardClient() {
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const [me, , , tgCountries] = await Promise.all([
-        loadMe(),
-        loadCatalog(false),
-        loadOrders(false),
-        fetch("/api/catalog/countries?service=tg")
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null),
-      ]);
-      if (!mounted || !me) return;
-      if (tgCountries && Array.isArray(tgCountries.offers)) {
-        setInitialCountryOffers({ serviceCode: "tg", offers: tgCountries.offers });
+      const res = await fetch("/api/dashboard/init").catch(() => null);
+      if (!mounted) return;
+      if (!res || res.status === 401) {
+        router.replace("/login");
+        return;
+      }
+      if (!res.ok) {
+        setLoadingInit(false);
+        return;
+      }
+      const data = await res.json();
+      if (!mounted) return;
+
+      const list: ServiceItem[] = Array.isArray(data.services) ? data.services : [];
+      const orderList: OrderRecord[] = Array.isArray(data.orders) ? data.orders : [];
+      for (const ord of orderList) {
+        knownCodesRef.current[ord.id] = ord.otpCode;
+      }
+
+      setUser(data.user);
+      setConfig(data.config);
+      setServices(list);
+      setTotalServicesCount(
+        typeof data.totalServices === "number" ? data.totalServices : list.length
+      );
+      setSelectedService((prev) => prev || list.find((s) => s.code === "wa") || list[0] || null);
+      setOrders(orderList);
+      if (data.stats) setStats(data.stats);
+      if (data.prefetchedOffers && typeof data.prefetchedOffers === "object") {
+        setPrefetchedOffers(data.prefetchedOffers);
       }
       setLoadingInit(false);
     })();
     return () => {
       mounted = false;
     };
-  }, [loadCatalog, loadMe, loadOrders]);
+  }, [router]);
 
   const activeOrders = useMemo(
     () => orders.filter((o) => ["pending", "active", "waiting_next"].includes(o.status)),
@@ -454,23 +497,16 @@ export function DashboardClient() {
 
       {/* Main Content Shell */}
       <div className="flex-1 min-w-0 flex flex-col">
+        {/* Desktop Header */}
         <header
-          className="sticky top-0 z-30 h-14 border-b px-4 sm:px-6 flex items-center justify-between gap-3 backdrop-blur-md"
+          className="hidden lg:flex sticky top-0 z-30 h-14 border-b px-6 items-center justify-between gap-3 md:backdrop-blur-md"
           style={{
-            backgroundColor: "color-mix(in srgb, var(--bg) 88%, transparent)",
+            backgroundColor: "color-mix(in srgb, var(--bg) 90%, transparent)",
             borderColor: "var(--border)",
           }}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <button
-              onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer"
-              style={{ borderColor: "var(--border)", backgroundColor: "var(--card)", color: "var(--fg-2)" }}
-              aria-label="Open navigation"
-            >
-              <Menu className="w-4 h-4" strokeWidth={1.5} />
-            </button>
-            <h1 className="text-sm sm:text-base font-medium truncate">{currentTabTitle}</h1>
+            <h1 className="text-base font-medium truncate">{currentTabTitle}</h1>
           </div>
 
           <div className="flex items-center gap-2">
@@ -604,9 +640,75 @@ export function DashboardClient() {
           </div>
         </header>
 
-        <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          {/* 4 Compact Numeric KPI Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {/* Dedicated Mobile Compact Header (No heavy blur for smooth 60fps scroll) */}
+        <header
+          className="flex lg:hidden sticky top-0 z-30 h-14 border-b px-3.5 items-center justify-between gap-2"
+          style={{
+            backgroundColor: "var(--bg-deep)",
+            borderColor: "var(--border)",
+          }}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              onClick={() => setMobileNavOpen(true)}
+              className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer shrink-0"
+              style={{ borderColor: "var(--border)", backgroundColor: "var(--card)", color: "var(--fg-2)" }}
+              aria-label="Open navigation"
+            >
+              <Menu className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+            <span className="text-sm font-medium truncate">{currentTabTitle}</span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={toggleTheme}
+              className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer"
+              style={{ borderColor: "var(--border)", backgroundColor: "var(--card)", color: "var(--fg-2)" }}
+              aria-label="Toggle theme"
+            >
+              {theme === "dark" ? (
+                <Sun className="w-4 h-4" strokeWidth={1.5} />
+              ) : (
+                <Moon className="w-4 h-4" strokeWidth={1.5} />
+              )}
+            </button>
+            <button
+              onClick={() => setDepositOpen(true)}
+              className="h-8 px-2.5 rounded-lg border flex items-center gap-1.5 text-xs font-mono font-medium num cursor-pointer"
+              style={{ borderColor: "var(--border-2)", backgroundColor: "var(--card)" }}
+            >
+              <span style={{ color: "var(--green)" }}>{formatMoney(user.balance, user.currency)}</span>
+              <span
+                className="w-4 h-4 rounded flex items-center justify-center"
+                style={{ backgroundColor: "var(--primary)", color: "#ffffff" }}
+              >
+                <Plus className="w-3 h-3" strokeWidth={2} />
+              </span>
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 max-w-[1440px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 lg:py-6 pb-24 lg:pb-6 space-y-4 lg:space-y-6">
+          {/* Mobile Compact 1-Row Telemetry Strip */}
+          <div
+            className="flex lg:hidden items-center justify-between gap-2 px-3 py-2 rounded-lg border text-xs font-mono num"
+            style={{ backgroundColor: "var(--card)", borderColor: "var(--border)", color: "var(--fg-2)" }}
+          >
+            <span>Orders {stats.totalOrders}</span>
+            <span>SMS {stats.smsReceivedCount}</span>
+            <span style={{ color: "var(--primary)" }}>{stats.successRate}% rate</span>
+            <button
+              onClick={() => setDepositOpen(true)}
+              className="font-sans font-medium"
+              style={{ color: "var(--green)" }}
+            >
+              + Add funds
+            </button>
+          </div>
+
+          {/* Desktop 4 Compact Numeric KPI Cards */}
+          <div className="hidden lg:grid grid-cols-4 gap-3.5">
             {[
               { label: "Total orders", value: stats.totalOrders, color: "var(--fg)" },
               { label: "SMS received", value: stats.smsReceivedCount, color: "var(--fg)" },
@@ -644,7 +746,9 @@ export function DashboardClient() {
               onViewAllOrders={() => setTab("orders")}
               onRefreshCatalog={() => loadCatalog(true)}
               loadingCatalog={loadingCatalog}
-              initialCountryOffers={initialCountryOffers}
+              prefetchedOffers={prefetchedOffers}
+              totalServicesCount={totalServicesCount}
+              onEnsureFullCatalog={ensureFullCatalog}
             />
           )}
 
@@ -677,6 +781,161 @@ export function DashboardClient() {
           {tab === "affiliate" && <AffiliateTab user={user} config={config} />}
         </main>
       </div>
+
+      {/* Dedicated Mobile Bottom Tab Bar */}
+      <nav
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t grid grid-cols-4 h-16 px-2"
+        style={{ backgroundColor: "var(--bg-deep)", borderColor: "var(--border)" }}
+        aria-label="Mobile navigation"
+      >
+        {(
+          [
+            { id: "service", label: "Buy", icon: ShoppingBag, badge: activeOrders.length },
+            { id: "orders", label: "Orders", icon: History, badge: 0 },
+            { id: "balance", label: "Wallet", icon: Wallet, badge: 0 },
+          ] as const
+        ).map((item) => {
+          const active = tab === item.id && !mobileMoreOpen;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setMobileMoreOpen(false);
+                setTab(item.id);
+              }}
+              className="flex flex-col items-center justify-center gap-1 text-[11px] font-medium cursor-pointer relative"
+              style={{ color: active ? "var(--primary)" : "var(--muted)" }}
+            >
+              <div className="relative">
+                <item.icon className="w-5 h-5" strokeWidth={1.5} />
+                {item.badge > 0 && (
+                  <span
+                    className="absolute -top-1.5 -right-2 px-1 min-w-[16px] h-4 rounded-full text-[10px] font-mono num flex items-center justify-center"
+                    style={{ backgroundColor: "var(--green)", color: "#0b0d14" }}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </div>
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setMobileMoreOpen((v) => !v)}
+          className="flex flex-col items-center justify-center gap-1 text-[11px] font-medium cursor-pointer"
+          style={{
+            color:
+              mobileMoreOpen || ["stats", "affiliate", "child-panel", "settings"].includes(tab)
+                ? "var(--primary)"
+                : "var(--muted)",
+          }}
+        >
+          <LayoutGrid className="w-5 h-5" strokeWidth={1.5} />
+          <span>More</span>
+        </button>
+      </nav>
+
+      {/* Mobile More Bottom Sheet */}
+      {mobileMoreOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end">
+          <div className="fixed inset-0 bg-black/60" onClick={() => setMobileMoreOpen(false)} />
+          <div
+            className="relative z-10 rounded-t-2xl border-t p-4 pb-8 space-y-3"
+            style={{ backgroundColor: "var(--bg-deep)", borderColor: "var(--border)" }}
+          >
+            <div className="flex items-center justify-between px-1 pb-2 border-b" style={{ borderColor: "var(--border)" }}>
+              <div>
+                <div className="text-sm font-medium">{user.name}</div>
+                <div className="text-xs" style={{ color: "var(--muted)" }}>
+                  {user.email}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMoreOpen(false)}
+                className="w-8 h-8 rounded-lg border flex items-center justify-center"
+                style={{ borderColor: "var(--border)", color: "var(--fg-2)" }}
+                aria-label="Close menu"
+              >
+                <X className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { id: "stats", label: "Statistics", icon: BarChart3 },
+                  { id: "affiliate", label: "Affiliate", icon: Users },
+                  { id: "child-panel", label: "Child panel", icon: Layers },
+                  { id: "settings", label: "Settings", icon: SettingsIcon },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setTab(item.id);
+                    setMobileMoreOpen(false);
+                  }}
+                  className="risx-card-2 p-3 flex items-center gap-2.5 text-xs font-medium text-left"
+                  style={{
+                    borderColor: tab === item.id ? "var(--primary)" : "var(--border)",
+                    color: tab === item.id ? "var(--primary)" : "var(--fg)",
+                  }}
+                >
+                  <item.icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMoreOpen(false);
+                  setSoundOpen(true);
+                }}
+                className="risx-card-2 p-2.5 flex items-center gap-2"
+              >
+                <Volume2 className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+                <span>Sound alerts</span>
+              </button>
+              <Link
+                href="/docs"
+                onClick={() => setMobileMoreOpen(false)}
+                className="risx-card-2 p-2.5 flex items-center gap-2"
+              >
+                <BookOpen className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+                <span>API docs</span>
+              </Link>
+              {user.role === "ADMIN" && (
+                <Link
+                  href="/admin"
+                  onClick={() => setMobileMoreOpen(false)}
+                  className="risx-card-2 p-2.5 flex items-center gap-2"
+                  style={{ color: "var(--primary)" }}
+                >
+                  <Shield className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Admin panel</span>
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="risx-card-2 p-2.5 flex items-center gap-2"
+                style={{ color: "var(--red)" }}
+              >
+                <LogOut className="w-4 h-4" strokeWidth={1.5} />
+                <span>Sign out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {depositOpen && (
         <DepositModal

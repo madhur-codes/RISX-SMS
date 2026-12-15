@@ -12,13 +12,13 @@ export function SiteHeader({ loggedIn = false }: { loggedIn?: boolean }) {
 
   return (
     <header
-      className="sticky top-0 z-40 border-b backdrop-blur-md"
+      className="sticky top-0 z-40 border-b md:backdrop-blur-md"
       style={{
-        backgroundColor: "color-mix(in srgb, var(--bg) 88%, transparent)",
+        backgroundColor: "var(--bg-deep)",
         borderColor: "var(--border)",
       }}
     >
-      <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
         <div className="flex items-center gap-8">
           <BrandLogo href="/" />
 

@@ -267,3 +267,8 @@ input[type="checkbox"]:checked::before {
     animation: none;
   }
 }
+
+.risx-defer-section {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 420px;
+}

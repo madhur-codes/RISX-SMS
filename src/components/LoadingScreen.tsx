@@ -149,8 +149,15 @@ export function DashboardSkeleton() {
 
         <div className="risx-progress-bar h-0.5 w-full" />
 
-        <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <main className="flex-1 max-w-[1440px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 lg:py-6 pb-24 lg:pb-6 space-y-4 lg:space-y-6">
+          {/* Mobile Compact Strip Skeleton */}
+          <div className="lg:hidden risx-card-2 p-3 flex items-center justify-between">
+            <div className="risx-skeleton h-4 w-32 rounded" />
+            <div className="risx-skeleton h-4 w-20 rounded" />
+          </div>
+
+          {/* Desktop 4 KPI Cards Skeleton */}
+          <div className="hidden lg:grid grid-cols-4 gap-3.5">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="risx-card p-4 space-y-2.5">
                 <div className="risx-skeleton h-3 w-20 rounded" />
@@ -160,7 +167,7 @@ export function DashboardSkeleton() {
           </div>
 
           <div className="grid lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-5 risx-panel p-5 space-y-4">
+            <div className="lg:col-span-5 risx-panel p-4 sm:p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="risx-skeleton h-5 w-32 rounded" />
                 <div className="risx-skeleton h-7 w-24 rounded-lg" />
@@ -169,7 +176,7 @@ export function DashboardSkeleton() {
               <SkeletonRows count={6} />
             </div>
 
-            <div className="lg:col-span-7 risx-panel p-5 space-y-4">
+            <div className="hidden lg:block lg:col-span-7 risx-panel p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="risx-skeleton h-5 w-44 rounded" />
                 <div className="risx-skeleton h-7 w-28 rounded-lg" />

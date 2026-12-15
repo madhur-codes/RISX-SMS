@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Search,
+  ArrowLeft,
   ChevronRight,
   ChevronDown,
   RefreshCw,
@@ -50,7 +51,9 @@ export function ServiceSelectionTab({
   onViewAllOrders,
   onRefreshCatalog,
   loadingCatalog,
-  initialCountryOffers,
+  prefetchedOffers,
+  totalServicesCount,
+  onEnsureFullCatalog,
 }: {
   user: DashboardUser;
   config: PublicConfig;
@@ -63,33 +66,49 @@ export function ServiceSelectionTab({
   onViewAllOrders: () => void;
   onRefreshCatalog: () => void;
   loadingCatalog: boolean;
-  initialCountryOffers?: { serviceCode: string; offers: CountryOffer[] } | null;
+  prefetchedOffers?: Record<string, CountryOffer[]>;
+  totalServicesCount?: number;
+  onEnsureFullCatalog?: () => void;
 }) {
   const { showToast } = useToast();
+  const [mobileStep, setMobileStep] = useState<"services" | "countries">("services");
   const [otpFilter, setOtpFilter] = useState<"all" | "single" | "multi">("all");
   const [serviceSearch, setServiceSearch] = useState("");
   const [showAllServices, setShowAllServices] = useState(false);
 
-  const [offers, setOffers] = useState<CountryOffer[]>(
-    initialCountryOffers?.offers || []
-  );
+  const initialKey = selectedService?.code || "wa";
+  const initialList = prefetchedOffers?.[initialKey] || [];
+
+  const [offers, setOffers] = useState<CountryOffer[]>(initialList);
   const [loadedServiceCode, setLoadedServiceCode] = useState<string | null>(
-    initialCountryOffers?.serviceCode || null
+    initialList.length > 0 ? initialKey : null
   );
   const offersCacheRef = useRef<Map<string, CountryOffer[]>>(
-    initialCountryOffers?.serviceCode
-      ? new Map([[initialCountryOffers.serviceCode, initialCountryOffers.offers]])
-      : new Map()
+    new Map(Object.entries(prefetchedOffers || {}))
   );
   const loadingOffers = Boolean(selectedService && loadedServiceCode !== selectedService.code);
   const [countrySearch, setCountrySearch] = useState("");
-  const [countryLimit, setCountryLimit] = useState(30);
+  const [countryLimit, setCountryLimit] = useState(25);
   const [sortBy, setSortBy] = useState<"qty" | "price">("price");
   const [expandedCountry, setExpandedCountry] = useState<string | null>(null);
   const [providersByCountry, setProvidersByCountry] = useState<Record<string, ProviderOffer[]>>({});
   const [selectedOperator, setSelectedOperator] = useState<Record<string, string>>({});
   const [buyingKey, setBuyingKey] = useState<string | null>(null);
   const [actingOrderId, setActingOrderId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!prefetchedOffers) return;
+    for (const [code, list] of Object.entries(prefetchedOffers)) {
+      if (Array.isArray(list) && !offersCacheRef.current.has(code)) {
+        offersCacheRef.current.set(code, list);
+      }
+    }
+  }, [prefetchedOffers]);
+
+  function pickService(svc: ServiceItem) {
+    onSelectService(svc);
+    setMobileStep("countries");
+  }
 
   useEffect(() => {
     if (!selectedService) return;
@@ -362,10 +381,44 @@ export function ServiceSelectionTab({
         )}
       </div>
 
-      {/* Main Split: Service Selection + Country Selection */}
+      {/* Mobile Guided 2-Step Switcher */}
+      <div className="lg:hidden grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => setMobileStep("services")}
+          className="h-10 px-3 rounded-lg border text-xs font-medium flex items-center justify-between cursor-pointer"
+          style={{
+            backgroundColor: mobileStep === "services" ? "var(--primary)" : "var(--card)",
+            borderColor: mobileStep === "services" ? "var(--primary)" : "var(--border)",
+            color: mobileStep === "services" ? "#ffffff" : "var(--fg)",
+          }}
+        >
+          <span className="truncate">1. {selectedService?.name || "Service"}</span>
+          <span className="font-mono text-[11px] opacity-80 shrink-0">Edit</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileStep("countries")}
+          className="h-10 px-3 rounded-lg border text-xs font-medium flex items-center justify-between cursor-pointer"
+          style={{
+            backgroundColor: mobileStep === "countries" ? "var(--primary)" : "var(--card)",
+            borderColor: mobileStep === "countries" ? "var(--primary)" : "var(--border)",
+            color: mobileStep === "countries" ? "#ffffff" : "var(--fg)",
+          }}
+        >
+          <span className="truncate">2. Country &amp; buy</span>
+          <span className="font-mono text-[11px] opacity-80 shrink-0 num">{offers.length}</span>
+        </button>
+      </div>
+
+      {/* Main Split: Mobile 1-Step at a time | Desktop 2-Column Switchboard */}
       <div className="grid lg:grid-cols-12 gap-5">
         {/* Left: Service Selection */}
-        <div className="lg:col-span-5 risx-panel p-5 space-y-4 flex flex-col">
+        <div
+          className={`${
+            mobileStep === "services" ? "flex" : "hidden lg:flex"
+          } lg:col-span-5 risx-panel p-4 sm:p-5 space-y-4 flex-col`}
+        >
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-medium text-base">Service selection</h2>
@@ -375,11 +428,14 @@ export function ServiceSelectionTab({
             </div>
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setShowAllServices((v) => !v)}
+                onClick={() => {
+                  if (!showAllServices) onEnsureFullCatalog?.();
+                  setShowAllServices((v) => !v);
+                }}
                 className="px-2.5 h-8 rounded-lg border text-xs font-medium cursor-pointer num hover:bg-[var(--card-hover)]"
                 style={{ borderColor: "var(--border)", backgroundColor: "var(--card-2)" }}
               >
-                {showAllServices ? "Show top 60" : `All (${services.length})`}
+                {showAllServices ? "Show top 60" : `All (${totalServicesCount || services.length})`}
               </button>
               <button
                 onClick={onRefreshCatalog}
@@ -425,7 +481,11 @@ export function ServiceSelectionTab({
             <input
               type="text"
               value={serviceSearch}
-              onChange={(e) => setServiceSearch(e.target.value)}
+              onFocus={() => onEnsureFullCatalog?.()}
+              onChange={(e) => {
+                onEnsureFullCatalog?.();
+                setServiceSearch(e.target.value);
+              }}
               placeholder="Search services"
               className="w-full pl-9 pr-3 h-9 rounded-lg border text-sm outline-none"
               style={{ backgroundColor: "var(--card-2)", borderColor: "var(--border)", color: "var(--fg)" }}
@@ -444,7 +504,7 @@ export function ServiceSelectionTab({
                     <button
                       key={`pop-${svc.code}`}
                       type="button"
-                      onClick={() => onSelectService(svc)}
+                      onClick={() => pickService(svc)}
                       className="p-2.5 rounded-lg border flex items-center justify-between gap-2 text-left transition-colors cursor-pointer hover:bg-[var(--card-hover)]"
                       style={{
                         backgroundColor: isSel ? "var(--card-hover)" : "var(--card-2)",
@@ -474,7 +534,7 @@ export function ServiceSelectionTab({
               return (
                 <button
                   key={svc.code}
-                  onClick={() => onSelectService(svc)}
+                  onClick={() => pickService(svc)}
                   className="w-full px-3 h-12 rounded-lg border flex items-center justify-between text-left transition-colors cursor-pointer hover:bg-[var(--card-hover)]"
                   style={{
                     backgroundColor: active ? "var(--card-hover)" : "var(--card-2)",
@@ -521,7 +581,28 @@ export function ServiceSelectionTab({
         </div>
 
         {/* Right: Country Selection */}
-        <div className="lg:col-span-7 risx-panel p-5 space-y-4">
+        <div
+          className={`${
+            mobileStep === "countries" ? "block" : "hidden lg:block"
+          } lg:col-span-7 risx-panel p-4 sm:p-5 space-y-4`}
+        >
+          <div
+            className="flex lg:hidden items-center justify-between gap-2 pb-3 border-b"
+            style={{ borderColor: "var(--border)" }}
+          >
+            <button
+              type="button"
+              onClick={() => setMobileStep("services")}
+              className="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer"
+              style={{ color: "var(--primary)" }}
+            >
+              <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} /> All services
+            </button>
+            <span className="text-xs font-mono truncate" style={{ color: "var(--fg-2)" }}>
+              {selectedService?.name}
+            </span>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-medium text-base">

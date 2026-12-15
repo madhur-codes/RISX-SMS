@@ -33,9 +33,9 @@ export default function HomePage() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="py-16 sm:py-24 px-6 border-b" style={{ borderColor: "var(--border)" }}>
-          <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-6 space-y-6 min-w-0">
+        <section className="py-10 px-4 sm:py-16 lg:py-24 sm:px-6 border-b" style={{ borderColor: "var(--border)" }}>
+          <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-5 lg:space-y-6 min-w-0">
               <div
                 className="inline-flex items-center gap-2 text-xs font-normal"
                 style={{ color: "var(--muted)" }}
@@ -48,14 +48,14 @@ export default function HomePage() {
               </div>
 
               <h1
-                className="text-4xl sm:text-5xl lg:text-[56px] font-medium tracking-[-0.03em] leading-[1.06]"
+                className="text-3xl sm:text-5xl lg:text-[56px] font-medium tracking-[-0.03em] leading-[1.08]"
                 style={{ color: "var(--fg)" }}
               >
                 Virtual phone numbers for instant SMS OTPs
               </h1>
 
               <p
-                className="text-base sm:text-lg max-w-xl leading-relaxed font-normal"
+                className="text-sm sm:text-lg max-w-xl leading-relaxed font-normal"
                 style={{ color: "var(--fg-2)" }}
               >
                 Provision temporary numbers across 180+ countries in seconds. Receive verification
@@ -63,16 +63,27 @@ export default function HomePage() {
                 refunds when no SMS arrives.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
                 <Link
                   href="/register"
-                  className="risx-btn-primary px-5 h-11 rounded-lg font-medium text-sm inline-flex items-center gap-2"
+                  className="risx-btn-primary px-4 sm:px-5 h-11 rounded-lg font-medium text-sm inline-flex items-center justify-center gap-2"
                 >
                   Get started free <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                 </Link>
                 <Link
+                  href="/login"
+                  className="sm:hidden px-4 h-11 rounded-lg font-medium text-sm border inline-flex items-center justify-center transition-colors hover:bg-[var(--card-2)]"
+                  style={{
+                    backgroundColor: "var(--card)",
+                    borderColor: "var(--border-2)",
+                    color: "var(--fg)",
+                  }}
+                >
+                  Log in
+                </Link>
+                <Link
                   href="/#how-it-works"
-                  className="px-5 h-11 rounded-lg font-medium text-sm border inline-flex items-center transition-colors hover:bg-[var(--card-2)]"
+                  className="hidden sm:inline-flex px-5 h-11 rounded-lg font-medium text-sm border items-center transition-colors hover:bg-[var(--card-2)]"
                   style={{
                     backgroundColor: "var(--card)",
                     borderColor: "var(--border-2)",
@@ -83,7 +94,41 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              <div className="grid grid-cols-2 gap-x-6 gap-y-3 pt-2 max-w-md text-xs" style={{ color: "var(--fg-2)" }}>
+              {/* Dedicated Mobile Quick Live OTP Preview Card */}
+              <div className="lg:hidden risx-panel p-4 space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-mono" style={{ color: "var(--fg-2)" }}>
+                    Live OTP switchboard
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-mono num" style={{ color: "var(--green)" }}>
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "var(--green)" }} />
+                    1.8s delivery
+                  </span>
+                </div>
+                <div
+                  className="p-3 rounded-lg border flex items-center justify-between gap-3"
+                  style={{ backgroundColor: "var(--bg-deep)", borderColor: "var(--border)" }}
+                >
+                  <div className="min-w-0">
+                    <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                      Telegram · United States
+                    </div>
+                    <div className="text-sm font-mono font-medium num mt-0.5 truncate">
+                      +1 4158904312
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                      OTP code
+                    </div>
+                    <div className="text-base font-mono font-semibold tracking-[0.12em] num" style={{ color: "var(--primary)" }}>
+                      247834
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-x-6 gap-y-2.5 pt-1 max-w-md text-xs" style={{ color: "var(--fg-2)" }}>
                 {[
                   { icon: Zap, label: "Instant delivery" },
                   { icon: Globe, label: "180+ countries" },
@@ -98,8 +143,8 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Product Moment: OTP Routing Terminal & Signal Trace */}
-            <div className="lg:col-span-6 min-w-0">
+            {/* Desktop Product Moment: Full OTP Routing Terminal & Signal Trace */}
+            <div className="hidden lg:block lg:col-span-6 min-w-0">
               <div className="risx-panel overflow-hidden">
                 {/* Terminal Bar */}
                 <div
@@ -242,7 +287,7 @@ export default function HomePage() {
         {/* Popular Services */}
         <section
           id="services"
-          className="py-20 px-6 border-b"
+          className="py-12 px-4 sm:py-16 lg:py-20 sm:px-6 border-b risx-defer-section"
           style={{ borderColor: "var(--border)", backgroundColor: "var(--bg-alt)" }}
         >
           <div className="max-w-7xl mx-auto space-y-10">
@@ -308,7 +353,7 @@ export default function HomePage() {
         {/* How It Works */}
         <section
           id="how-it-works"
-          className="py-20 px-6 border-b"
+          className="py-12 px-4 sm:py-16 lg:py-20 sm:px-6 border-b risx-defer-section"
           style={{ borderColor: "var(--border)" }}
         >
           <div className="max-w-7xl mx-auto space-y-10">
@@ -361,7 +406,7 @@ export default function HomePage() {
 
         {/* Security & Privacy */}
         <section
-          className="py-20 px-6 border-b"
+          className="py-12 px-4 sm:py-16 lg:py-20 sm:px-6 border-b risx-defer-section"
           style={{ borderColor: "var(--border)", backgroundColor: "var(--bg-alt)" }}
         >
           <div className="max-w-7xl mx-auto space-y-10">
@@ -408,7 +453,7 @@ export default function HomePage() {
         </section>
 
         {/* Reviews */}
-        <section id="reviews" className="py-20 px-6 border-b" style={{ borderColor: "var(--border)" }}>
+        <section id="reviews" className="py-12 px-4 sm:py-16 lg:py-20 sm:px-6 border-b risx-defer-section" style={{ borderColor: "var(--border)" }}>
           <div className="max-w-7xl mx-auto space-y-10">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="space-y-2">
@@ -467,7 +512,7 @@ export default function HomePage() {
         {/* FAQ */}
         <section
           id="faq"
-          className="py-20 px-6 border-b"
+          className="py-12 px-4 sm:py-16 lg:py-20 sm:px-6 border-b risx-defer-section"
           style={{ borderColor: "var(--border)", backgroundColor: "var(--bg-alt)" }}
         >
           <div className="max-w-7xl mx-auto space-y-8">
@@ -486,7 +531,7 @@ export default function HomePage() {
         </section>
 
         {/* Bottom CTA */}
-        <section className="py-20 px-6">
+        <section className="py-12 px-4 sm:py-16 lg:py-20 sm:px-6 risx-defer-section">
           <div className="max-w-5xl mx-auto risx-banner rounded-2xl p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2 max-w-xl">
               <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em]">
