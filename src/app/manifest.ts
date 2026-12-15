@@ -19,6 +19,11 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "maskable",
       },
       {
+        src: "/icon",
+        sizes: "192x192",
+        type: "image/png",
+      },
+      {
         src: "/favicon.ico",
         sizes: "48x48",
         type: "image/x-icon",
