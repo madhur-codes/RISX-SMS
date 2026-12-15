@@ -13,6 +13,7 @@ export interface DashboardUser {
   email: string;
   role: string;
   telegramUsername: string | null;
+  telegramConnected?: boolean;
   balance: number;
   currency: string;
   apiKey: string;
@@ -35,6 +36,7 @@ export interface PublicConfig {
   cryptoFeePercent: number;
   affiliatePercent: number;
   supportTelegram: string;
+  telegramBotUsername?: string;
   serviceNotices: Record<string, string>;
 }
 

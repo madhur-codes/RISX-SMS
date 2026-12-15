@@ -62,9 +62,14 @@ export async function GET() {
   // Send top 80 popular/sorted services for instant startup (~4 KB compressed vs 385 KB raw)
   const initialServices = servicesRes.services.slice(0, 80);
 
+  const { telegramId, ...safeUser } = user;
+
   return NextResponse.json(
     {
-      user,
+      user: {
+        ...safeUser,
+        telegramConnected: Boolean(telegramId),
+      },
       config: {
         siteName: cfg.siteName,
         upstreamConfigured: Boolean(cfg.effectiveUpstreamApiKey),
@@ -74,6 +79,7 @@ export async function GET() {
         cryptoFeePercent: cfg.cryptoFeePercent,
         affiliatePercent: cfg.affiliatePercent,
         supportTelegram: cfg.supportTelegram,
+        telegramBotUsername: cfg.telegramBotUsername,
         serviceNotices: parseServiceNotices(cfg.serviceNoticesJson),
       },
       services: initialServices,

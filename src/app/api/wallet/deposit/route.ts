@@ -33,6 +33,20 @@ export async function POST(request: Request) {
       );
     }
 
+    const { findDuplicateDepositReference } = await import("@/lib/deposit");
+    const existingRef = await findDuplicateDepositReference(referenceCode);
+    if (existingRef) {
+      return NextResponse.json(
+        {
+          error:
+            existingRef.status === "APPROVED"
+              ? "This UTR / Transaction ID has already been credited"
+              : "A deposit request with this UTR / Transaction ID is already pending review",
+        },
+        { status: 409 }
+      );
+    }
+
     const cfg = await getSystemConfig();
     const feeAmount =
       method === "CRYPTO" ? round2(amount * (cfg.cryptoFeePercent / 100)) : 0;

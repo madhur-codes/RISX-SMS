@@ -11,6 +11,15 @@ export async function GET(request: NextRequest) {
   }
 
   const checkBalance = request.nextUrl.searchParams.get("checkBalance") === "1";
+  const userSearch = (request.nextUrl.searchParams.get("userSearch") || "").trim();
+  const userWhere = userSearch
+    ? {
+        OR: [
+          { name: { contains: userSearch, mode: "insensitive" as const } },
+          { email: { contains: userSearch, mode: "insensitive" as const } },
+        ],
+      }
+    : undefined;
 
   const [cfg, deposits, users, giftCodes, orderAgg, totalUsers, pendingDeposits] = await Promise.all([
     getSystemConfig(),
@@ -20,6 +29,7 @@ export async function GET(request: NextRequest) {
       take: 100,
     }),
     prisma.user.findMany({
+      where: userWhere,
       select: {
         id: true,
         name: true,

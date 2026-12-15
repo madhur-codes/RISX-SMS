@@ -754,10 +754,12 @@ export function BalanceHistoryTab({
 /* ==================== 6. SETTINGS ==================== */
 export function SettingsTab({
   user,
+  config,
   onUserUpdated,
   onLogout,
 }: {
   user: DashboardUser;
+  config?: PublicConfig | null;
   onUserUpdated: () => void;
   onLogout: () => void;
 }) {
@@ -957,6 +959,58 @@ export function SettingsTab({
                 Regenerate
               </button>
             </div>
+          </div>
+
+          <div className="risx-card-2 p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <Send className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--primary)" }} />
+                Telegram bot
+              </div>
+              <span
+                className="text-xs font-medium px-2 py-0.5 rounded-full border"
+                style={{
+                  borderColor: user.telegramConnected ? "var(--green)" : "var(--border-2)",
+                  color: user.telegramConnected ? "var(--green)" : "var(--muted)",
+                }}
+              >
+                {user.telegramConnected
+                  ? `Connected${user.telegramUsername ? ` (${user.telegramUsername})` : ""}`
+                  : "Not connected"}
+              </span>
+            </div>
+            <p className="text-xs" style={{ color: "var(--fg-2)" }}>
+              {user.telegramConnected
+                ? "Your Telegram account is linked for instant OTP notifications, deposits, and bot orders."
+                : "Link your Telegram account to buy numbers, check balance, and get instant OTP alerts inside Telegram."}
+            </p>
+            {!user.telegramConnected && (
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                {config?.telegramBotUsername ? (
+                  <a
+                    href={`https://t.me/${config.telegramBotUsername.replace(/^@/, "")}?start=link_${encodeURIComponent(user.apiKey)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="risx-btn-primary px-3.5 h-8 rounded-lg text-xs font-medium inline-flex items-center gap-1.5"
+                  >
+                    <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    Connect @{config.telegramBotUsername.replace(/^@/, "")}
+                  </a>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(`/link ${user.apiKey}`);
+                    showToast("Bot link command copied", "success");
+                  }}
+                  className="px-3 h-8 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--card-hover)]"
+                  style={{ borderColor: "var(--border-2)", backgroundColor: "var(--card)" }}
+                >
+                  <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Copy /link command
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

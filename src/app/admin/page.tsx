@@ -104,6 +104,8 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
 
   const [creditInputs, setCreditInputs] = useState<Record<string, string>>({});
+  const [userSearch, setUserSearch] = useState("");
+  const [searchingUsers, setSearchingUsers] = useState(false);
   const [resettingUserId, setResettingUserId] = useState<string | null>(null);
   const [resetResult, setResetResult] = useState<{
     userEmail: string;
@@ -133,8 +135,13 @@ export default function AdminPage() {
   }, []);
 
   const load = useCallback(
-    async (checkBalance = false) => {
-      const res = await fetch(`/api/admin/overview${checkBalance ? "?checkBalance=1" : ""}`);
+    async (checkBalance = false, searchOverride?: string) => {
+      const params = new URLSearchParams();
+      if (checkBalance) params.set("checkBalance", "1");
+      const q = (searchOverride !== undefined ? searchOverride : userSearch).trim();
+      if (q) params.set("userSearch", q);
+      const qs = params.toString();
+      const res = await fetch(`/api/admin/overview${qs ? `?${qs}` : ""}`);
       if (res.status === 403 || res.status === 401) {
         setForbidden(true);
         setLoading(false);
@@ -143,7 +150,7 @@ export default function AdminPage() {
       const json = (await res.json()) as AdminOverview;
       applyAdminData(json);
     },
-    [applyAdminData]
+    [applyAdminData, userSearch]
   );
 
   useEffect(() => {
@@ -802,9 +809,62 @@ export default function AdminPage() {
           </div>
 
           <div className="risx-panel p-6 space-y-4">
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
-              <h2 className="text-base font-medium">Users &amp; manual credit</h2>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+                <h2 className="text-base font-medium">Users &amp; manual credit</h2>
+              </div>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setSearchingUsers(true);
+                  try {
+                    await load(false, userSearch);
+                  } finally {
+                    setSearchingUsers(false);
+                  }
+                }}
+                className="flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  placeholder="Search name or email..."
+                  className="h-8 px-2.5 rounded border text-xs outline-none w-44 sm:w-56"
+                  style={{
+                    backgroundColor: "var(--card-2)",
+                    borderColor: "var(--border)",
+                    color: "var(--fg)",
+                  }}
+                />
+                <button
+                  type="submit"
+                  disabled={searchingUsers}
+                  className="h-8 px-3 rounded border text-xs font-medium cursor-pointer hover:bg-[var(--card-2)] disabled:opacity-60"
+                  style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
+                >
+                  {searchingUsers ? "..." : "Search"}
+                </button>
+                {userSearch && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setUserSearch("");
+                      setSearchingUsers(true);
+                      try {
+                        await load(false, "");
+                      } finally {
+                        setSearchingUsers(false);
+                      }
+                    }}
+                    className="h-8 px-2.5 rounded border text-xs cursor-pointer hover:bg-[var(--card-2)]"
+                    style={{ borderColor: "var(--border)", color: "var(--muted)" }}
+                  >
+                    Clear
+                  </button>
+                )}
+              </form>
             </div>
 
             {resetResult && (

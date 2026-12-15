@@ -775,7 +775,12 @@ export function DashboardClient() {
           )}
 
           {tab === "settings" && (
-            <SettingsTab user={user} onUserUpdated={() => loadMe()} onLogout={handleLogout} />
+            <SettingsTab
+              user={user}
+              config={config}
+              onUserUpdated={() => loadMe()}
+              onLogout={handleLogout}
+            />
           )}
 
           {tab === "affiliate" && <AffiliateTab user={user} config={config} />}

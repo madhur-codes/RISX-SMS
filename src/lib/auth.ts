@@ -100,6 +100,7 @@ export async function getSessionUser() {
       name: true,
       email: true,
       role: true,
+      telegramId: true,
       telegramUsername: true,
       balance: true,
       currency: true,

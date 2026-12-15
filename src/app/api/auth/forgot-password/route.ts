@@ -37,11 +37,22 @@ export async function POST(request: NextRequest) {
     });
 
     if (user) {
-      const [rawToken, cfg] = await Promise.all([
-        createPasswordResetToken(user.id),
-        getSystemConfig(),
-      ]);
-      const resetUrl = buildResetUrl(request.nextUrl.origin, rawToken);
+      const cooldownCutoff = new Date(Date.now() - 45 * 1000);
+      const recentToken = await prisma.passwordResetToken.findFirst({
+        where: {
+          userId: user.id,
+          usedAt: null,
+          createdAt: { gt: cooldownCutoff },
+        },
+        select: { id: true },
+      });
+
+      if (!recentToken) {
+        const [rawToken, cfg] = await Promise.all([
+          createPasswordResetToken(user.id),
+          getSystemConfig(),
+        ]);
+        const resetUrl = buildResetUrl(request.nextUrl.origin, rawToken);
 
       await Promise.allSettled([
         !user.email.endsWith("@telegram.local")
@@ -58,6 +69,7 @@ export async function POST(request: NextRequest) {
           resetUrl,
         }),
       ]);
+      }
     }
 
     return NextResponse.json({

@@ -11,10 +11,14 @@ export async function GET(request: NextRequest) {
       { status: optional ? 200 : 401, headers: { "Cache-Control": "private, no-store" } }
     );
   }
+  const { telegramId, ...safeUser } = user;
   const cfg = await getSystemConfig();
   return NextResponse.json(
     {
-      user,
+      user: {
+        ...safeUser,
+        telegramConnected: Boolean(telegramId),
+      },
       config: {
         siteName: cfg.siteName,
         upstreamConfigured: Boolean(cfg.effectiveUpstreamApiKey),
@@ -24,6 +28,7 @@ export async function GET(request: NextRequest) {
         cryptoFeePercent: cfg.cryptoFeePercent,
         affiliatePercent: cfg.affiliatePercent,
         supportTelegram: cfg.supportTelegram,
+        telegramBotUsername: cfg.telegramBotUsername,
         serviceNotices: parseServiceNotices(cfg.serviceNoticesJson),
       },
     },

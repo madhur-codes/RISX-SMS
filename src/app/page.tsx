@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cacheLife } from "next/cache";
 import {
   Zap,
   Globe,
@@ -18,6 +19,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { FaqAccordion } from "@/components/LandingInteractive";
 import { CountryFlag } from "@/components/CountryFlag";
 import { ServiceIcon } from "@/components/ServiceIcon";
+import { fetchUpstreamServices } from "@/lib/sastasms";
 
 const POPULAR_PREVIEW = [
   { code: "ig", name: "Instagram + Threads", price: "₹7.21", tag: "Single OTP" },
@@ -28,7 +30,28 @@ const POPULAR_PREVIEW = [
   { code: "ds", name: "Discord", price: "₹9.80", tag: "Single OTP" },
 ];
 
-export default function HomePage() {
+async function getPopularPreview() {
+  "use cache";
+  cacheLife({ revalidate: 300 });
+  try {
+    const res = await fetchUpstreamServices(false);
+    if (!res.services || res.services.length === 0) return POPULAR_PREVIEW;
+    const byCode = new Map(res.services.map((s) => [s.code.toLowerCase(), s]));
+    return POPULAR_PREVIEW.map((item) => {
+      const live = byCode.get(item.code.toLowerCase());
+      if (!live || typeof live.price !== "number" || live.price <= 0) return item;
+      return {
+        ...item,
+        price: `₹${live.price.toFixed(2)}`,
+      };
+    });
+  } catch {
+    return POPULAR_PREVIEW;
+  }
+}
+
+export default async function HomePage() {
+  const popularPreview = await getPopularPreview();
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
@@ -323,7 +346,7 @@ export default function HomePage() {
             </div>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {POPULAR_PREVIEW.map((item) => (
+              {popularPreview.map((item) => (
                 <Link
                   key={item.code}
                   href="/dashboard"

@@ -41,32 +41,43 @@ async function runPoll(request: Request) {
     take: 30,
   });
 
+  const results = await Promise.allSettled(
+    activeOrders.map(async (order) => {
+      const prevCount = safeCountSms(order.allSmsJson);
+      const updated = await syncOrderWithUpstream(order.id);
+      if (!updated || !order.user.telegramId) {
+        return { checked: 1, notified: 0 };
+      }
+
+      const nextCount = safeCountSms(updated.allSmsJson);
+      const gotNewSms = nextCount > prevCount || (!order.otpCode && Boolean(updated.otpCode));
+      const newlyRefunded = !order.refunded && updated.refunded;
+
+      if (gotNewSms) {
+        const card = buildOrderCard(updated);
+        const header = `🔔 <b>New OTP Received!</b> (Order #${updated.id})\n\n`;
+        await sendTelegramMessage(order.user.telegramId, `${header}${card.text}`, {
+          replyMarkup: card.replyMarkup,
+        }).catch(() => {});
+        return { checked: 1, notified: 1 };
+      } else if (newlyRefunded) {
+        await sendTelegramMessage(
+          order.user.telegramId,
+          `⌛ <b>Order #${updated.id} ${escapeHtml(updated.status)}</b>\n\n💰 <b>₹${updated.sellPrice.toFixed(2)}</b> has been automatically refunded to your wallet.`
+        ).catch(() => {});
+        return { checked: 1, notified: 1 };
+      }
+
+      return { checked: 1, notified: 0 };
+    })
+  );
+
   let checked = 0;
   let notified = 0;
-
-  for (const order of activeOrders) {
-    checked++;
-    const prevCount = safeCountSms(order.allSmsJson);
-    const updated = await syncOrderWithUpstream(order.id);
-    if (!updated || !order.user.telegramId) continue;
-
-    const nextCount = safeCountSms(updated.allSmsJson);
-    const gotNewSms = nextCount > prevCount || (!order.otpCode && Boolean(updated.otpCode));
-    const newlyRefunded = !order.refunded && updated.refunded;
-
-    if (gotNewSms) {
-      const card = buildOrderCard(updated);
-      const header = `🔔 <b>New OTP Received!</b> (Order #${updated.id})\n\n`;
-      await sendTelegramMessage(order.user.telegramId, `${header}${card.text}`, {
-        replyMarkup: card.replyMarkup,
-      }).catch(() => {});
-      notified++;
-    } else if (newlyRefunded) {
-      await sendTelegramMessage(
-        order.user.telegramId,
-        `⌛ <b>Order #${updated.id} ${escapeHtml(updated.status)}</b>\n\n💰 <b>₹${updated.sellPrice.toFixed(2)}</b> has been automatically refunded to your wallet.`
-      ).catch(() => {});
-      notified++;
+  for (const res of results) {
+    if (res.status === "fulfilled") {
+      checked += res.value.checked;
+      notified += res.value.notified;
     }
   }
 

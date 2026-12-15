@@ -102,6 +102,19 @@ async function ensureTelegramUser(tgUser: TelegramUser, referralCodeArg?: string
     where: { telegramId: tgId },
   });
 
+  if (!existing && referralCodeArg?.startsWith("link_")) {
+    const key = referralCodeArg.slice(5).trim();
+    if (key) {
+      const targetUser = await prisma.user.findUnique({ where: { apiKey: key } });
+      if (targetUser && !targetUser.telegramId) {
+        return prisma.user.update({
+          where: { id: targetUser.id },
+          data: { telegramId: tgId, telegramUsername: tgUsername },
+        });
+      }
+    }
+  }
+
   if (existing) {
     if (tgUsername !== existing.telegramUsername) {
       return prisma.user.update({
@@ -1130,6 +1143,18 @@ async function handleStatefulInput(
       return;
     }
 
+    const { findDuplicateDepositReference } = await import("@/lib/deposit");
+    const existingRef = await findDuplicateDepositReference(trimmed);
+    if (existingRef) {
+      await sendTelegramMessage(
+        chatId,
+        existingRef.status === "APPROVED"
+          ? `⚠️ This UTR / Transaction ID has already been credited. Please enter a different reference ID or /cancel:`
+          : `⚠️ A deposit request with this UTR / Transaction ID is already pending review. Please wait for approval or /cancel:`
+      );
+      return;
+    }
+
     const cfg = await getSystemConfig();
     const feeAmount =
       state.method === "CRYPTO"
@@ -1474,6 +1499,56 @@ async function handleMessage(msg: TelegramMessage) {
       await handleStatefulInput(msg, user, activeState, text, isAdmin);
       return;
     }
+  }
+
+  if (text.startsWith("/link")) {
+    const key = text.slice(5).trim();
+    if (!key) {
+      await sendTelegramMessage(
+        msg.chat.id,
+        `ℹ️ Send <code>/link YOUR_API_KEY</code> (from Dashboard → Settings) to link your web account.`
+      );
+      return;
+    }
+
+    const target = await prisma.user.findUnique({ where: { apiKey: key } });
+    if (!target) {
+      await sendTelegramMessage(msg.chat.id, `❌ Invalid API key. Copy it from Dashboard → Settings.`);
+      return;
+    }
+    if (target.id === user.id) {
+      await sendTelegramMessage(msg.chat.id, `✅ This Telegram account is already linked to <b>${escapeHtml(target.email)}</b>.`);
+      return;
+    }
+    if (target.telegramId && target.telegramId !== String(msg.from.id)) {
+      await sendTelegramMessage(msg.chat.id, `❌ That web account is already linked to another Telegram user.`);
+      return;
+    }
+
+    const tgIdStr = String(msg.from.id);
+    const tgUsername = msg.from.username ? `@${msg.from.username}` : null;
+    if (user.email.endsWith("@telegram.local") && user.balance === 0) {
+      const orderCount = await prisma.order.count({ where: { userId: user.id } });
+      if (orderCount === 0) {
+        await prisma.user.delete({ where: { id: user.id } });
+        const linked = await prisma.user.update({
+          where: { id: target.id },
+          data: { telegramId: tgIdStr, telegramUsername: tgUsername },
+        });
+        await sendTelegramMessage(
+          msg.chat.id,
+          `✅ Linked to <b>${escapeHtml(linked.email)}</b>! Balance: <b>₹${linked.balance.toFixed(2)}</b>`
+        );
+        await showHomeMenu(msg.chat.id, linked, isAdmin, undefined, true);
+        return;
+      }
+    }
+
+    await sendTelegramMessage(
+      msg.chat.id,
+      `⚠️ Your current Telegram profile already has balance or order history and cannot be auto-merged. Contact support if you need manual merging.`
+    );
+    return;
   }
 
   if (isStart) {

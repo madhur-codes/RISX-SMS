@@ -135,6 +135,7 @@ model DepositRequest {
 
   @@index([status, createdAt])
   @@index([userId, createdAt])
+  @@index([referenceCode])
 }
 
 model GiftCode {
