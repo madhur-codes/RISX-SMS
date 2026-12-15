@@ -5,6 +5,8 @@ import { CheckCircle2, Clock, Copy, RotateCcw, XCircle } from "lucide-react";
 import { formatMoney } from "@/lib/currency";
 import { formatPhoneWithCountryCode } from "@/lib/phone";
 import { useToast } from "@/components/ToastProvider";
+import { CountryFlag } from "@/components/CountryFlag";
+import { ServiceIcon } from "@/components/ServiceIcon";
 import type { OrderRecord } from "./types";
 
 export const ActiveOrdersGrid = memo(function ActiveOrdersGrid({
@@ -51,12 +53,17 @@ export const ActiveOrdersGrid = memo(function ActiveOrdersGrid({
         return (
           <div key={ord.id} className="risx-card-2 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="font-medium text-sm">
-                  {ord.serviceName} · {ord.countryName}
-                </div>
-                <div className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
-                  #{ord.id} · {formatMoney(ord.sellPrice, currency)}
+              <div className="flex items-center gap-2.5 min-w-0">
+                <ServiceIcon code={ord.serviceCode} name={ord.serviceName} size={28} />
+                <div className="min-w-0">
+                  <div className="font-medium text-sm flex items-center gap-1.5 truncate">
+                    <span className="truncate">{ord.serviceName}</span>
+                    <CountryFlag countryCode={ord.countryCode} countryName={ord.countryName} size={16} />
+                    <span className="truncate">{ord.countryName}</span>
+                  </div>
+                  <div className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
+                    #{ord.id} · {formatMoney(ord.sellPrice, currency)}
+                  </div>
                 </div>
               </div>
               <span

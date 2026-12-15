@@ -24,6 +24,8 @@ import { formatMoney } from "@/lib/currency";
 import { formatPhoneWithCountryCode } from "@/lib/phone";
 import { useToast } from "@/components/ToastProvider";
 import { useTheme } from "@/components/ThemeProvider";
+import { CountryFlag } from "@/components/CountryFlag";
+import { ServiceIcon } from "@/components/ServiceIcon";
 import type {
   DashboardUser,
   DepositRequestRecord,
@@ -263,25 +265,31 @@ export function OrderHistoryTab({
                   key={o.id}
                   className="risx-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-sm">{o.serviceName}</span>
-                      <span
-                        className="text-xs font-mono capitalize"
-                        style={{
-                          color: isOk ? "var(--green)" : isBad ? "var(--red)" : "var(--primary)",
-                        }}
-                      >
-                        · {o.status}
-                      </span>
-                      <span className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
-                        #{o.id}
-                        {o.upstreamActivationId ? ` · act:${o.upstreamActivationId}` : ""}
-                      </span>
-                    </div>
-                    <div className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
-                      {o.countryName} · {formatPhoneWithCountryCode(o.phoneNumber, o.countryCode, o.countryName) || "N/A"} ·{" "}
-                      {new Date(o.createdAt).toLocaleString()}
+                  <div className="flex items-start gap-3 min-w-0">
+                    <ServiceIcon code={o.serviceCode} name={o.serviceName} size={28} />
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-sm">{o.serviceName}</span>
+                        <span
+                          className="text-xs font-mono capitalize"
+                          style={{
+                            color: isOk ? "var(--green)" : isBad ? "var(--red)" : "var(--primary)",
+                          }}
+                        >
+                          · {o.status}
+                        </span>
+                        <span className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
+                          #{o.id}
+                          {o.upstreamActivationId ? ` · act:${o.upstreamActivationId}` : ""}
+                        </span>
+                      </div>
+                      <div className="text-xs font-mono num flex flex-wrap items-center gap-1.5" style={{ color: "var(--muted)" }}>
+                        <CountryFlag countryCode={o.countryCode} countryName={o.countryName} size={16} />
+                        <span>
+                          {o.countryName} · {formatPhoneWithCountryCode(o.phoneNumber, o.countryCode, o.countryName) || "N/A"} ·{" "}
+                          {new Date(o.createdAt).toLocaleString()}
+                        </span>
+                      </div>
                     </div>
                   </div>
 

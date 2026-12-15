@@ -16,6 +16,8 @@ import {
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { FaqAccordion } from "@/components/LandingInteractive";
+import { CountryFlag } from "@/components/CountryFlag";
+import { ServiceIcon } from "@/components/ServiceIcon";
 
 const POPULAR_PREVIEW = [
   { code: "ig", name: "Instagram + Threads", price: "₹7.21", tag: "Single OTP" },
@@ -110,8 +112,11 @@ export default function HomePage() {
                   style={{ backgroundColor: "var(--bg-deep)", borderColor: "var(--border)" }}
                 >
                   <div className="min-w-0">
-                    <div className="text-[11px]" style={{ color: "var(--muted)" }}>
-                      Telegram · United States
+                    <div className="text-[11px] inline-flex items-center gap-1.5" style={{ color: "var(--muted)" }}>
+                      <ServiceIcon code="tg" name="Telegram" size={16} />
+                      <span>Telegram</span>
+                      <CountryFlag countryCode="187" countryName="United States" size={16} />
+                      <span>US</span>
                     </div>
                     <div className="text-sm font-mono font-medium num mt-0.5 truncate">
                       +1 4158904312
@@ -168,13 +173,19 @@ export default function HomePage() {
                       <div className="text-xs" style={{ color: "var(--muted)" }}>
                         Service
                       </div>
-                      <div className="text-sm font-medium mt-1">Telegram (tg)</div>
+                      <div className="text-sm font-medium mt-1 inline-flex items-center gap-1.5">
+                        <ServiceIcon code="tg" name="Telegram" size={18} />
+                        <span>Telegram (tg)</span>
+                      </div>
                     </div>
                     <div>
                       <div className="text-xs" style={{ color: "var(--muted)" }}>
                         Country
                       </div>
-                      <div className="text-sm font-medium mt-1">United States</div>
+                      <div className="text-sm font-medium mt-1 inline-flex items-center gap-1.5">
+                        <CountryFlag countryCode="187" countryName="United States" size={18} />
+                        <span>United States</span>
+                      </div>
                     </div>
                     <div className="text-right">
                       <div className="text-xs" style={{ color: "var(--muted)" }}>
@@ -319,16 +330,7 @@ export default function HomePage() {
                   className="risx-card p-5 flex items-center justify-between transition-colors hover:bg-[var(--card-2)]"
                 >
                   <div className="flex items-center gap-3.5">
-                    <span
-                      className="w-9 h-9 rounded-lg border flex items-center justify-center font-mono text-xs font-medium"
-                      style={{
-                        backgroundColor: "var(--card-2)",
-                        borderColor: "var(--border-2)",
-                        color: "var(--fg-2)",
-                      }}
-                    >
-                      {item.code}
-                    </span>
+                    <ServiceIcon code={item.code} name={item.name} size={36} />
                     <div>
                       <div className="font-medium text-sm">{item.name}</div>
                       <div className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>

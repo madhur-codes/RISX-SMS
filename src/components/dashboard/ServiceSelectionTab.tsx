@@ -13,12 +13,13 @@ import {
   Info,
   HelpCircle,
   Users,
-  Globe,
 } from "lucide-react";
 import { formatMoney } from "@/lib/currency";
 import { formatPhoneWithCountryCode } from "@/lib/phone";
 import { useToast } from "@/components/ToastProvider";
 import { SkeletonRows } from "@/components/LoadingScreen";
+import { CountryFlag } from "@/components/CountryFlag";
+import { ServiceIcon } from "@/components/ServiceIcon";
 import { ActiveOrdersGrid } from "./ActiveOrderCard";
 import type {
   CountryOffer,
@@ -511,10 +512,13 @@ export function ServiceSelectionTab({
                         borderColor: isSel ? "var(--primary)" : "var(--border)",
                       }}
                     >
-                      <div className="min-w-0">
-                        <div className="font-medium text-xs truncate">{svc.name}</div>
-                        <div className="text-[11px]" style={{ color: "var(--muted)" }}>
-                          {svc.multi_sms ? "Multi OTP" : "Single OTP"}
+                      <div className="flex items-center gap-2 min-w-0">
+                        <ServiceIcon code={svc.code} name={svc.name} size={26} />
+                        <div className="min-w-0">
+                          <div className="font-medium text-xs truncate">{svc.name}</div>
+                          <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                            {svc.multi_sms ? "Multi OTP" : "Single OTP"}
+                          </div>
                         </div>
                       </div>
                       <div className="font-mono font-medium text-xs shrink-0 num" style={{ color: "var(--green)" }}>
@@ -542,16 +546,7 @@ export function ServiceSelectionTab({
                   }}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className="w-7 h-7 rounded-md border flex items-center justify-center font-mono text-xs shrink-0"
-                      style={{
-                        backgroundColor: "var(--card)",
-                        borderColor: "var(--border)",
-                        color: "var(--fg-2)",
-                      }}
-                    >
-                      {svc.code.slice(0, 2)}
-                    </span>
+                    <ServiceIcon code={svc.code} name={svc.name} size={28} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span className="font-medium text-sm truncate">{svc.name}</span>
@@ -598,19 +593,27 @@ export function ServiceSelectionTab({
             >
               <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} /> All services
             </button>
-            <span className="text-xs font-mono truncate" style={{ color: "var(--fg-2)" }}>
-              {selectedService?.name}
+            <span className="inline-flex items-center gap-2 text-xs font-mono truncate" style={{ color: "var(--fg-2)" }}>
+              {selectedService && (
+                <ServiceIcon code={selectedService.code} name={selectedService.name} size={20} />
+              )}
+              <span className="truncate">{selectedService?.name}</span>
             </span>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="font-medium text-base">
-                Country selection for {selectedService?.name || "service"}
-              </h2>
-              <p className="text-xs" style={{ color: "var(--muted)" }}>
-                Pick a country to assign a number or expand operator tiers
-              </p>
+            <div className="flex items-center gap-2.5">
+              {selectedService && (
+                <ServiceIcon code={selectedService.code} name={selectedService.name} size={32} />
+              )}
+              <div>
+                <h2 className="font-medium text-base">
+                  Country selection for {selectedService?.name || "service"}
+                </h2>
+                <p className="text-xs" style={{ color: "var(--muted)" }}>
+                  Pick a country to assign a number or expand operator tiers
+                </p>
+              </div>
             </div>
             <span
               className="px-2.5 h-7 rounded-md border text-xs font-mono inline-flex items-center num"
@@ -650,8 +653,11 @@ export function ServiceSelectionTab({
                     }
                     className="risx-card-2 p-3 text-left hover:border-[var(--primary)] transition-colors cursor-pointer"
                   >
-                    <div className="font-medium text-xs truncate">{o.country_name}</div>
-                    <div className="text-xs mt-0.5 font-mono num" style={{ color: "var(--muted)" }}>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <CountryFlag countryCode={o.country_code} countryName={o.country_name} size={18} />
+                      <span className="font-medium text-xs truncate">{o.country_name}</span>
+                    </div>
+                    <div className="text-xs mt-1 font-mono num" style={{ color: "var(--muted)" }}>
                       {o.qty >= 999 ? "999+ stock" : `${o.qty} stock`}
                     </div>
                     <div className="text-sm font-mono font-medium mt-1.5 num" style={{ color: "var(--green)" }}>
@@ -729,7 +735,7 @@ export function ServiceSelectionTab({
                           onClick={() => toggleCountryExpand(o.country_code)}
                           className="flex items-center gap-2.5 text-left flex-1 min-w-0 cursor-pointer"
                         >
-                          <Globe className="w-4 h-4 shrink-0" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+                          <CountryFlag countryCode={o.country_code} countryName={o.country_name} size={22} />
                           <div className="min-w-0">
                             <div className="font-medium text-sm truncate">{o.country_name}</div>
                             <div className="text-xs font-mono num" style={{ color: "var(--muted)" }}>
