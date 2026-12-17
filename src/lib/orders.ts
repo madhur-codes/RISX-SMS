@@ -14,39 +14,39 @@ import {
 } from "./sastasms";
 import { dispatchUserWebhook } from "./webhook";
 
-async function refundOrderAtomically(orderId: number, reasonStatus: "cancelled" | "expired" | "failed") {
+async function refundOrderWithBalance(
+  orderId: number,
+  reasonStatus: "cancelled" | "expired" | "failed"
+) {
   return prisma.$transaction(async (tx) => {
-    const order = await tx.order.findUnique({ where: { id: orderId } });
-    if (!order) return null;
-    if (order.refunded) {
-      return tx.order.update({
-        where: { id: orderId },
-        data: { status: reasonStatus },
-      });
-    }
-
     const claimed = await tx.order.updateMany({
       where: { id: orderId, refunded: false },
-      data: {
-        refunded: true,
-        status: reasonStatus,
-      },
+      data: { refunded: true, status: reasonStatus },
     });
+
     if (claimed.count === 0) {
-      return tx.order.findUnique({ where: { id: orderId } });
+      const existing = await tx.order.findUnique({ where: { id: orderId } });
+      if (!existing) return { order: null, balance: undefined };
+      if (existing.status !== reasonStatus) {
+        const updated = await tx.order.update({
+          where: { id: orderId },
+          data: { status: reasonStatus },
+        });
+        return { order: updated, balance: undefined };
+      }
+      return { order: existing, balance: undefined };
     }
 
-    const user = await tx.user.findUnique({
+    const order = await tx.order.findUnique({ where: { id: orderId } });
+    if (!order) return { order: null, balance: undefined };
+
+    const updatedUser = await tx.user.update({
       where: { id: order.userId },
+      data: { balance: { increment: order.sellPrice } },
       select: { balance: true },
     });
-    const balanceBefore = round2(user?.balance ?? 0);
-    const balanceAfter = round2(balanceBefore + order.sellPrice);
-
-    await tx.user.update({
-      where: { id: order.userId },
-      data: { balance: balanceAfter },
-    });
+    const balanceAfter = round2(updatedUser.balance);
+    const balanceBefore = round2(balanceAfter - order.sellPrice);
 
     await tx.transaction.create({
       data: {
@@ -60,8 +60,13 @@ async function refundOrderAtomically(orderId: number, reasonStatus: "cancelled" 
       },
     });
 
-    return tx.order.findUnique({ where: { id: orderId } });
+    return { order, balance: balanceAfter };
   });
+}
+
+async function refundOrderAtomically(orderId: number, reasonStatus: "cancelled" | "expired" | "failed") {
+  const res = await refundOrderWithBalance(orderId, reasonStatus);
+  return res.order;
 }
 
 export async function buyNumberForUser(params: {
@@ -72,7 +77,12 @@ export async function buyNumberForUser(params: {
   operator?: string;
   exceptProviders?: string;
 }) {
-  const cfg = await getSystemConfig();
+  const [cfg, servicesCatalog, offersRes] = await Promise.all([
+    getSystemConfig(),
+    fetchUpstreamServices(),
+    params.country ? fetchServiceCountryOffers(params.service) : Promise.resolve(null),
+  ]);
+
   if (!cfg.effectiveUpstreamApiKey) {
     return {
       ok: false as const,
@@ -82,7 +92,6 @@ export async function buyNumberForUser(params: {
     };
   }
 
-  const servicesCatalog = await fetchUpstreamServices();
   const svcMeta = servicesCatalog.services.find((s) => s.code === params.service);
   if (isHiddenService(params.service, svcMeta?.name)) {
     return {
@@ -95,8 +104,7 @@ export async function buyNumberForUser(params: {
   let estimatedSellPrice = svcMeta?.price ?? 15;
   let countryName = params.country ? `Country #${params.country}` : "Any Country";
 
-  if (params.country) {
-    const offersRes = await fetchServiceCountryOffers(params.service);
+  if (params.country && offersRes) {
     const match = offersRes.offers.find((o) => o.country_code === params.country);
     if (match) {
       estimatedSellPrice = match.price;
@@ -111,12 +119,16 @@ export async function buyNumberForUser(params: {
 
   // Atomic wallet deduction + pending order creation
   const holdResult = await prisma.$transaction(async (tx) => {
-    const user = await tx.user.findUnique({
-      where: { id: params.userId },
-      select: { id: true, balance: true },
+    const updated = await tx.user.updateMany({
+      where: { id: params.userId, balance: { gte: holdAmount } },
+      data: { balance: { decrement: holdAmount } },
     });
-    if (!user) return { ok: false as const, code: "BAD_KEY", message: "User not found" };
-    if (user.balance < holdAmount) {
+    if (updated.count === 0) {
+      const user = await tx.user.findUnique({
+        where: { id: params.userId },
+        select: { id: true, balance: true },
+      });
+      if (!user) return { ok: false as const, code: "BAD_KEY", message: "User not found" };
       return {
         ok: false as const,
         code: "NO_BALANCE",
@@ -124,29 +136,27 @@ export async function buyNumberForUser(params: {
       };
     }
 
-    const updated = await tx.user.updateMany({
-      where: { id: params.userId, balance: { gte: holdAmount } },
-      data: { balance: { decrement: holdAmount } },
-    });
-    if (updated.count === 0) {
-      return { ok: false as const, code: "NO_BALANCE", message: "Insufficient wallet balance" };
-    }
+    const [userAfter, order] = await Promise.all([
+      tx.user.findUnique({
+        where: { id: params.userId },
+        select: { balance: true },
+      }),
+      tx.order.create({
+        data: {
+          userId: params.userId,
+          serviceCode: params.service,
+          serviceName: svcMeta?.name || params.service.toUpperCase(),
+          countryCode: params.country || "any",
+          countryName,
+          sellPrice: holdAmount,
+          multiSms: Boolean(svcMeta?.multi_sms),
+          status: "pending",
+        },
+      }),
+    ]);
 
-    const balanceBefore = round2(user.balance);
-    const balanceAfter = round2(balanceBefore - holdAmount);
-
-    const order = await tx.order.create({
-      data: {
-        userId: params.userId,
-        serviceCode: params.service,
-        serviceName: svcMeta?.name || params.service.toUpperCase(),
-        countryCode: params.country || "any",
-        countryName,
-        sellPrice: holdAmount,
-        multiSms: Boolean(svcMeta?.multi_sms),
-        status: "pending",
-      },
-    });
+    const balanceAfter = round2(userAfter?.balance ?? 0);
+    const balanceBefore = round2(balanceAfter + holdAmount);
 
     await tx.transaction.create({
       data: {
@@ -160,7 +170,7 @@ export async function buyNumberForUser(params: {
       },
     });
 
-    return { ok: true as const, order };
+    return { ok: true as const, order, balanceAfter };
   });
 
   if (!holdResult.ok) {
@@ -206,74 +216,90 @@ export async function buyNumberForUser(params: {
     d.service || svcMeta?.name
   );
   const diff = round2(holdAmount - actualSellPrice);
+  const expiresIn = Number(d.expires_in) || 1200;
+  const orderUpdateData = {
+    upstreamActivationId: String(d.activation_id),
+    upstreamOrderId: d.order_id ? String(d.order_id) : null,
+    serviceName: d.service || holdResult.order.serviceName,
+    countryCode: d.country_code ? String(d.country_code) : holdResult.order.countryCode,
+    countryName: d.country || holdResult.order.countryName,
+    phoneNumber: d.number || d.phone_number || null,
+    providerId: d.provider_id ?? null,
+    operatorId: params.operator ?? null,
+    upstreamPrice: actualUpstreamPrice,
+    sellPrice: actualSellPrice,
+    multiSms: typeof d.multi_sms === "boolean" ? d.multi_sms : holdResult.order.multiSms,
+    cancelLockSeconds: Number(d.cancel_lock) || 60,
+    expiresAt: new Date(Date.now() + expiresIn * 1000),
+    status: "active",
+  };
 
-  // Reconcile price difference if upstream charged less or slightly different
-  if (Math.abs(diff) >= 0.01) {
-    await prisma.$transaction(async (tx) => {
-      const u = await tx.user.findUnique({
+  if (Math.abs(diff) < 0.01) {
+    const updatedOrder = await prisma.order.update({
+      where: { id: holdResult.order.id },
+      data: orderUpdateData,
+    });
+    return { ok: true as const, order: updatedOrder, balance: holdResult.balanceAfter };
+  }
+
+  const reconciled = await prisma.$transaction(async (tx) => {
+    const [updatedOrder, u] = await Promise.all([
+      tx.order.update({
+        where: { id: holdResult.order.id },
+        data: orderUpdateData,
+      }),
+      tx.user.findUnique({
         where: { id: params.userId },
         select: { balance: true },
-      });
-      if (!u) return;
+      }),
+    ]);
+
+    let finalBalance = round2(u?.balance ?? holdResult.balanceAfter);
+    if (u) {
       if (diff > 0) {
         const before = round2(u.balance);
-        const after = round2(before + diff);
-        await tx.user.update({ where: { id: params.userId }, data: { balance: after } });
-        await tx.transaction.create({
-          data: {
-            userId: params.userId,
-            type: "REFUND",
-            amount: diff,
-            balanceBefore: before,
-            balanceAfter: after,
-            description: `Price adjustment refund for order #${holdResult.order.id}`,
-            referenceId: String(holdResult.order.id),
-          },
-        });
+        finalBalance = round2(before + diff);
+        await Promise.all([
+          tx.user.update({ where: { id: params.userId }, data: { balance: finalBalance } }),
+          tx.transaction.create({
+            data: {
+              userId: params.userId,
+              type: "REFUND",
+              amount: diff,
+              balanceBefore: before,
+              balanceAfter: finalBalance,
+              description: `Price adjustment refund for order #${holdResult.order.id}`,
+              referenceId: String(holdResult.order.id),
+            },
+          }),
+        ]);
       } else {
         const extra = Math.abs(diff);
         if (u.balance >= extra) {
           const before = round2(u.balance);
-          const after = round2(before - extra);
-          await tx.user.update({ where: { id: params.userId }, data: { balance: after } });
-          await tx.transaction.create({
-            data: {
-              userId: params.userId,
-              type: "SPEND",
-              amount: extra,
-              balanceBefore: before,
-              balanceAfter: after,
-              description: `Price adjustment for order #${holdResult.order.id}`,
-              referenceId: String(holdResult.order.id),
-            },
-          });
+          finalBalance = round2(before - extra);
+          await Promise.all([
+            tx.user.update({ where: { id: params.userId }, data: { balance: finalBalance } }),
+            tx.transaction.create({
+              data: {
+                userId: params.userId,
+                type: "SPEND",
+                amount: extra,
+                balanceBefore: before,
+                balanceAfter: finalBalance,
+                description: `Price adjustment for order #${holdResult.order.id}`,
+                referenceId: String(holdResult.order.id),
+              },
+            }),
+          ]);
         }
       }
-    });
-  }
+    }
 
-  const expiresIn = Number(d.expires_in) || 1200;
-  const updatedOrder = await prisma.order.update({
-    where: { id: holdResult.order.id },
-    data: {
-      upstreamActivationId: String(d.activation_id),
-      upstreamOrderId: d.order_id ? String(d.order_id) : null,
-      serviceName: d.service || holdResult.order.serviceName,
-      countryCode: d.country_code ? String(d.country_code) : holdResult.order.countryCode,
-      countryName: d.country || holdResult.order.countryName,
-      phoneNumber: d.number || d.phone_number || null,
-      providerId: d.provider_id ?? null,
-      operatorId: params.operator ?? null,
-      upstreamPrice: actualUpstreamPrice,
-      sellPrice: actualSellPrice,
-      multiSms: typeof d.multi_sms === "boolean" ? d.multi_sms : holdResult.order.multiSms,
-      cancelLockSeconds: Number(d.cancel_lock) || 60,
-      expiresAt: new Date(Date.now() + expiresIn * 1000),
-      status: "active",
-    },
+    return { updatedOrder, finalBalance };
   });
 
-  return { ok: true as const, order: updatedOrder };
+  return { ok: true as const, order: reconciled.updatedOrder, balance: reconciled.finalBalance };
 }
 
 export async function syncOrderWithUpstream(orderId: number) {
@@ -393,12 +419,17 @@ export async function updateOrderStatusForUser(params: {
   }
 
   if (statusAction === -1 || statusAction === 8) {
-    const refundedOrder = await refundOrderAtomically(order.id, "cancelled");
-    return { ok: true as const, code: "ACCESS_CANCEL", order: refundedOrder };
+    const refunded = await refundOrderWithBalance(order.id, "cancelled");
+    return {
+      ok: true as const,
+      code: "ACCESS_CANCEL",
+      order: refunded.order,
+      balance: refunded.balance,
+    };
   }
 
   if (statusAction === 1) {
-    return { ok: true as const, code: "ACCESS_READY", order };
+    return { ok: true as const, code: "ACCESS_READY", order, balance: undefined };
   }
 
   if (statusAction === 3) {
@@ -406,7 +437,7 @@ export async function updateOrderStatusForUser(params: {
       where: { id: order.id },
       data: { status: "waiting_next" },
     });
-    return { ok: true as const, code: "ACCESS_RETRY_GET", order: updated };
+    return { ok: true as const, code: "ACCESS_RETRY_GET", order: updated, balance: undefined };
   }
 
   if (statusAction === 6) {
@@ -414,7 +445,7 @@ export async function updateOrderStatusForUser(params: {
       where: { id: order.id },
       data: { status: "completed", completedAt: new Date() },
     });
-    return { ok: true as const, code: "ACCESS_ACTIVATION", order: updated };
+    return { ok: true as const, code: "ACCESS_ACTIVATION", order: updated, balance: undefined };
   }
 
   return { ok: false as const, code: "BAD_STATUS", message: "Unsupported status code" };
@@ -471,7 +502,7 @@ export async function regetOrderForUser(orderId: number, userId: string) {
   }
 
   const expiresIn = Number(upstream.data.expires_in) || 1200;
-  const newOrder = await prisma.$transaction(async (tx) => {
+  const regetResult = await prisma.$transaction(async (tx) => {
     const u = await tx.user.findUnique({ where: { id: userId }, select: { balance: true } });
     const after = round2(u?.balance ?? 0);
     const created = await tx.order.create({
@@ -503,8 +534,8 @@ export async function regetOrderForUser(orderId: number, userId: string) {
         referenceId: String(created.id),
       },
     });
-    return created;
+    return { created, after };
   });
 
-  return { ok: true as const, order: newOrder };
+  return { ok: true as const, order: regetResult.created, balance: regetResult.after };
 }

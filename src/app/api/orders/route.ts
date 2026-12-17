@@ -73,10 +73,12 @@ export async function GET(request: NextRequest) {
       skip: (page - 1) * limit,
       take: limit,
     }),
-    prisma.user.findUnique({
-      where: { id: user.id },
-      select: { balance: true },
-    }),
+    sync
+      ? prisma.user.findUnique({
+          where: { id: user.id },
+          select: { balance: true },
+        })
+      : Promise.resolve({ balance: user.balance }),
   ]);
 
   let orders = ordersRaw;

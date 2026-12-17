@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useState } from "react";
-import { CheckCircle2, Clock, Copy, RotateCcw, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, Copy, Maximize2, RotateCcw, XCircle } from "lucide-react";
 import { formatMoney } from "@/lib/currency";
 import { formatPhoneWithCountryCode } from "@/lib/phone";
 import { useToast } from "@/components/ToastProvider";
@@ -15,12 +15,14 @@ export const ActiveOrdersGrid = memo(function ActiveOrdersGrid({
   actingOrderId,
   onAction,
   onReget,
+  onOpenPopup,
 }: {
   orders: OrderRecord[];
   currency: string;
   actingOrderId: number | null;
   onAction: (orderId: number, status: number) => void;
   onReget: (orderId: number) => void;
+  onOpenPopup?: (orderId: number) => void;
 }) {
   const { showToast } = useToast();
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -66,17 +68,35 @@ export const ActiveOrdersGrid = memo(function ActiveOrdersGrid({
                   </div>
                 </div>
               </div>
-              <span
-                className="inline-flex items-center gap-1.5 px-2.5 h-7 rounded border text-xs font-mono num"
-                style={{
-                  backgroundColor: "var(--card)",
-                  borderColor: "var(--border)",
-                  color: "var(--fg-2)",
-                }}
-              >
-                <Clock className="w-3.5 h-3.5" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
-                {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span
+                  className="inline-flex items-center gap-1.5 px-2.5 h-7 rounded border text-xs font-mono num"
+                  style={{
+                    backgroundColor: "var(--card)",
+                    borderColor: "var(--border)",
+                    color: "var(--fg-2)",
+                  }}
+                >
+                  <Clock className="w-3.5 h-3.5" strokeWidth={1.5} style={{ color: "var(--muted)" }} />
+                  {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
+                </span>
+                {onOpenPopup && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPopup(ord.id)}
+                    className="w-7 h-7 rounded border flex items-center justify-center cursor-pointer hover:bg-[var(--card)]"
+                    style={{
+                      backgroundColor: "var(--card)",
+                      borderColor: "var(--border)",
+                      color: "var(--fg-2)",
+                    }}
+                    title="Open order popup"
+                    aria-label="Open order popup"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </button>
+                )}
+              </div>
             </div>
 
             <div
@@ -145,7 +165,11 @@ export const ActiveOrdersGrid = memo(function ActiveOrdersGrid({
                   }}
                 >
                   <XCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  {lockLeft > 0 ? `Cancel (${lockLeft}s)` : "Cancel & refund"}
+                  {actingOrderId === ord.id
+                    ? "Cancelling..."
+                    : lockLeft > 0
+                    ? `Cancel (${lockLeft}s)`
+                    : "Cancel & refund"}
                 </button>
               )}
               {ord.multiSms && ord.otpCode && (

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { regetOrderForUser } from "@/lib/orders";
-import { prisma } from "@/lib/prisma";
 
 export async function POST(
   _request: Request,
@@ -23,13 +22,8 @@ export async function POST(
     return NextResponse.json({ error: res.message, code: res.code }, { status: 400 });
   }
 
-  const refreshedUser = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { balance: true },
-  });
-
   return NextResponse.json({
     order: res.order,
-    balance: refreshedUser?.balance ?? user.balance,
+    balance: res.balance ?? user.balance,
   });
 }

@@ -21,6 +21,7 @@ import { SkeletonRows } from "@/components/LoadingScreen";
 import { CountryFlag } from "@/components/CountryFlag";
 import { ServiceIcon } from "@/components/ServiceIcon";
 import { ActiveOrdersGrid } from "./ActiveOrderCard";
+import type { PendingPurchasePreview } from "./OrderModal";
 import type {
   CountryOffer,
   DashboardUser,
@@ -47,8 +48,13 @@ export function ServiceSelectionTab({
   selectedService,
   onSelectService,
   activeOrders,
+  actingOrderId,
+  onBuyStart,
+  onBuyFailed,
   onOrderPurchased,
-  onOrderUpdated,
+  onOrderAction,
+  onOrderReget,
+  onOpenOrderPopup,
   onViewAllOrders,
   onRefreshCatalog,
   loadingCatalog,
@@ -62,8 +68,13 @@ export function ServiceSelectionTab({
   selectedService: ServiceItem | null;
   onSelectService: (svc: ServiceItem) => void;
   activeOrders: OrderRecord[];
-  onOrderPurchased: (order: OrderRecord) => void;
-  onOrderUpdated: () => void;
+  actingOrderId: number | null;
+  onBuyStart: (pending: PendingPurchasePreview) => void;
+  onBuyFailed: () => void;
+  onOrderPurchased: (order: OrderRecord, balance?: number) => void;
+  onOrderAction: (orderId: number, status: number) => void;
+  onOrderReget: (orderId: number) => void;
+  onOpenOrderPopup: (orderId: number) => void;
   onViewAllOrders: () => void;
   onRefreshCatalog: () => void;
   loadingCatalog: boolean;
@@ -95,7 +106,6 @@ export function ServiceSelectionTab({
   const [providersByCountry, setProvidersByCountry] = useState<Record<string, ProviderOffer[]>>({});
   const [selectedOperator, setSelectedOperator] = useState<Record<string, string>>({});
   const [buyingKey, setBuyingKey] = useState<string | null>(null);
-  const [actingOrderId, setActingOrderId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!prefetchedOffers) return;
@@ -210,9 +220,22 @@ export function ServiceSelectionTab({
     }
   }
 
-  async function handleBuy(serviceCode: string, countryCode: string, operator?: string) {
+  async function handleBuy(
+    serviceCode: string,
+    countryCode: string,
+    countryName: string,
+    price?: number,
+    operator?: string
+  ) {
     const key = `${serviceCode}:${countryCode}:${operator || "any"}`;
     setBuyingKey(key);
+    onBuyStart({
+      serviceCode,
+      serviceName: selectedService?.name || serviceCode.toUpperCase(),
+      countryCode,
+      countryName,
+      price,
+    });
     try {
       const res = await fetch("/api/orders/buy", {
         method: "POST",
@@ -225,6 +248,7 @@ export function ServiceSelectionTab({
       });
       const data = await res.json();
       if (!res.ok) {
+        onBuyFailed();
         showToast(data.error || data.code || "Purchase failed", "error");
         return;
       }
@@ -234,64 +258,12 @@ export function ServiceSelectionTab({
         data.order.countryName
       );
       showToast(`Number assigned: ${formatted || data.order.phoneNumber}`, "success");
-      onOrderPurchased(data.order);
+      onOrderPurchased(data.order, typeof data.balance === "number" ? data.balance : undefined);
     } catch {
+      onBuyFailed();
       showToast("Network error purchasing number", "error");
     } finally {
       setBuyingKey(null);
-    }
-  }
-
-  async function handleOrderAction(orderId: number, status: number) {
-    setActingOrderId(orderId);
-    try {
-      const res = await fetch(`/api/orders/${orderId}/status`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        const extra = data.waitSeconds ? ` (wait ${data.waitSeconds}s)` : "";
-        showToast(`${data.error || data.code || "Action failed"}${extra}`, "error");
-        return;
-      }
-      showToast(
-        status === -1
-          ? "Order cancelled and refunded"
-          : status === 3
-          ? "Waiting for next SMS"
-          : "Order completed",
-        "success"
-      );
-      onOrderUpdated();
-    } catch {
-      showToast("Failed to update order", "error");
-    } finally {
-      setActingOrderId(null);
-    }
-  }
-
-  async function handleReget(orderId: number) {
-    setActingOrderId(orderId);
-    try {
-      const res = await fetch(`/api/orders/${orderId}/reget`, { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || "Re-get failed", "error");
-        return;
-      }
-      const formatted = formatPhoneWithCountryCode(
-        data.order.phoneNumber,
-        data.order.countryCode,
-        data.order.countryName
-      );
-      showToast(`Number re-assigned: ${formatted || data.order.phoneNumber}`, "success");
-      onOrderPurchased(data.order);
-    } catch {
-      showToast("Failed to re-get number", "error");
-    } finally {
-      setActingOrderId(null);
     }
   }
 
@@ -376,8 +348,9 @@ export function ServiceSelectionTab({
             orders={activeOrders}
             currency={user.currency}
             actingOrderId={actingOrderId}
-            onAction={handleOrderAction}
-            onReget={handleReget}
+            onAction={onOrderAction}
+            onReget={onOrderReget}
+            onOpenPopup={onOpenOrderPopup}
           />
         )}
       </div>
@@ -649,7 +622,8 @@ export function ServiceSelectionTab({
                     key={o.country_code}
                     disabled={!selectedService || buyingKey !== null}
                     onClick={() =>
-                      selectedService && handleBuy(selectedService.code, o.country_code)
+                      selectedService &&
+                      handleBuy(selectedService.code, o.country_code, o.country_name, o.price)
                     }
                     className="risx-card-2 p-3 text-left hover:border-[var(--primary)] transition-colors cursor-pointer"
                   >
@@ -752,7 +726,8 @@ export function ServiceSelectionTab({
                             type="button"
                             disabled={!selectedService || isBuying}
                             onClick={() =>
-                              selectedService && handleBuy(selectedService.code, o.country_code)
+                              selectedService &&
+                              handleBuy(selectedService.code, o.country_code, o.country_name, o.price)
                             }
                             className="risx-btn-accent px-3 h-8 rounded-lg text-xs font-medium cursor-pointer"
                           >
@@ -821,7 +796,13 @@ export function ServiceSelectionTab({
                             disabled={!selectedService || isBuying}
                             onClick={() =>
                               selectedService &&
-                              handleBuy(selectedService.code, o.country_code, chosenOp)
+                              handleBuy(
+                                selectedService.code,
+                                o.country_code,
+                                o.country_name,
+                                o.price,
+                                chosenOp
+                              )
                             }
                             className="risx-btn-primary px-4 h-8 rounded-lg text-xs font-medium cursor-pointer"
                           >

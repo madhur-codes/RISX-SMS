@@ -1,6 +1,6 @@
 import { prisma } from "./prisma";
 
-const CONFIG_TTL_MS = 15_000;
+const CONFIG_TTL_MS = 60_000;
 
 export type ResolvedSystemConfig = Awaited<ReturnType<typeof fetchSystemConfigFromDb>>;
 

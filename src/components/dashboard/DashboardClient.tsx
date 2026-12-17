@@ -34,6 +34,7 @@ import { useToast } from "@/components/ToastProvider";
 import { CURRENCY_META, formatMoney } from "@/lib/currency";
 import { formatPhoneWithCountryCode } from "@/lib/phone";
 import { ServiceSelectionTab } from "./ServiceSelectionTab";
+import type { PendingPurchasePreview } from "./OrderModal";
 import { playNotificationBeep } from "./sound";
 import type {
   CountryOffer,
@@ -57,6 +58,10 @@ const DepositModal = dynamic(
 );
 const SoundModal = dynamic(
   () => import("./DepositAndSoundModals").then((m) => m.SoundModal),
+  { ssr: false }
+);
+const OrderModal = dynamic(
+  () => import("./OrderModal").then((m) => m.OrderModal),
   { ssr: false }
 );
 const OrderHistoryTab = dynamic(
@@ -134,6 +139,12 @@ export function DashboardClient() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [actingOrderId, setActingOrderId] = useState<number | null>(null);
+  const [orderPopup, setOrderPopup] = useState<{
+    open: boolean;
+    pending: PendingPurchasePreview | null;
+    orderId: number | null;
+  }>({ open: false, pending: null, orderId: null });
 
   const knownCodesRef = useRef<Record<number, string | null>>({});
   const soundOnCodeRef = useRef<boolean>(false);
@@ -261,6 +272,74 @@ export function DashboardClient() {
     [orders]
   );
 
+  const popupOrder = useMemo(
+    () => (orderPopup.orderId ? orders.find((o) => o.id === orderPopup.orderId) ?? null : null),
+    [orderPopup.orderId, orders]
+  );
+
+  const upsertOrderInState = useCallback(
+    (incoming: OrderRecord, nextBalance?: number) => {
+      const prevKnownCode = knownCodesRef.current[incoming.id];
+      if (prevKnownCode !== undefined && !prevKnownCode && incoming.otpCode) {
+        if (soundOnCodeRef.current) playNotificationBeep("code");
+        showToast(`OTP received for ${incoming.serviceName}: ${incoming.otpCode}`, "success");
+      }
+      knownCodesRef.current[incoming.id] = incoming.otpCode;
+
+      if (typeof nextBalance === "number") {
+        setUser((u) => (u ? { ...u, balance: nextBalance } : u));
+      }
+
+      setOrders((prev) => {
+        const existing = prev.find((o) => o.id === incoming.id);
+        const nextList = existing
+          ? prev.map((o) => (o.id === incoming.id ? incoming : o))
+          : [incoming, ...prev];
+
+        setStats((s) => {
+          let { totalOrders, completedCount, activeCount, cancelledCount, smsReceivedCount, totalSpent } = s;
+          const isActiveStatus = (st: string) => ["pending", "active", "waiting_next"].includes(st);
+
+          if (!existing) {
+            totalOrders += 1;
+            if (isActiveStatus(incoming.status)) activeCount += 1;
+            if (!incoming.refunded) totalSpent = Math.round((totalSpent + incoming.sellPrice) * 100) / 100;
+            if (incoming.otpCode) smsReceivedCount += 1;
+          } else {
+            const wasActive = isActiveStatus(existing.status);
+            const nowActive = isActiveStatus(incoming.status);
+            if (wasActive && !nowActive) {
+              activeCount = Math.max(0, activeCount - 1);
+              if (incoming.status === "completed") completedCount += 1;
+              if (["cancelled", "expired", "failed"].includes(incoming.status)) cancelledCount += 1;
+            }
+            if (!existing.refunded && incoming.refunded) {
+              totalSpent = Math.max(0, Math.round((totalSpent - incoming.sellPrice) * 100) / 100);
+            }
+            if (!existing.otpCode && incoming.otpCode) {
+              smsReceivedCount += 1;
+            }
+          }
+
+          const successRate =
+            totalOrders > 0 ? Math.round((smsReceivedCount / totalOrders) * 1000) / 10 : 0;
+          return {
+            totalOrders,
+            completedCount,
+            activeCount,
+            cancelledCount,
+            smsReceivedCount,
+            totalSpent,
+            successRate,
+          };
+        });
+
+        return nextList;
+      });
+    },
+    [showToast]
+  );
+
   useEffect(() => {
     if (activeOrders.length === 0) return;
     const pollIfVisible = () => {
@@ -277,6 +356,37 @@ export function DashboardClient() {
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [activeOrders.length, loadOrders]);
+
+  useEffect(() => {
+    if (
+      !orderPopup.open ||
+      !popupOrder ||
+      popupOrder.otpCode ||
+      !["pending", "active", "waiting_next"].includes(popupOrder.status)
+    ) {
+      return;
+    }
+
+    const pollFocusedOrder = async () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      try {
+        const res = await fetch(`/api/orders/${popupOrder.id}/status`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.order) {
+          upsertOrderInState(
+            data.order,
+            typeof data.balance === "number" ? data.balance : undefined
+          );
+        }
+      } catch {
+        // Ignore transient poll errors
+      }
+    };
+
+    const interval = setInterval(pollFocusedOrder, 2500);
+    return () => clearInterval(interval);
+  }, [orderPopup.open, popupOrder, upsertOrderInState]);
 
   async function handleCurrencyChange(currency: string) {
     setUser((u) => (u ? { ...u, currency } : u));
@@ -302,7 +412,99 @@ export function DashboardClient() {
     router.refresh();
   }
 
+  function handleBuyStart(pending: PendingPurchasePreview) {
+    setOrderPopup({ open: true, pending, orderId: null });
+  }
+
+  function handleBuyFailed() {
+    setOrderPopup({ open: false, pending: null, orderId: null });
+  }
+
+  function handleOrderPurchased(order: OrderRecord, nextBalance?: number) {
+    if (user?.soundOnNumber) playNotificationBeep("number");
+    upsertOrderInState(order, nextBalance);
+    setOrderPopup({ open: true, pending: null, orderId: order.id });
+  }
+
+  async function handleOrderAction(orderId: number, status: number) {
+    setActingOrderId(orderId);
+    try {
+      const res = await fetch(`/api/orders/${orderId}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const extra = data.waitSeconds ? ` (wait ${data.waitSeconds}s)` : "";
+        showToast(`${data.error || data.code || "Action failed"}${extra}`, "error");
+        return;
+      }
+      if (data.order) {
+        upsertOrderInState(
+          data.order,
+          typeof data.balance === "number" ? data.balance : undefined
+        );
+      } else if (typeof data.balance === "number") {
+        setUser((u) => (u ? { ...u, balance: data.balance } : u));
+      }
+      if (orderPopup.open && orderPopup.orderId === orderId && (status === -1 || status === 8 || status === 6)) {
+        setOrderPopup({ open: false, pending: null, orderId: null });
+      }
+      showToast(
+        status === -1 || status === 8
+          ? "Order cancelled and refunded"
+          : status === 3
+          ? "Waiting for next SMS"
+          : "Order completed",
+        "success"
+      );
+    } catch {
+      showToast("Failed to update order", "error");
+    } finally {
+      setActingOrderId(null);
+    }
+  }
+
+  async function handleReget(orderId: number) {
+    setActingOrderId(orderId);
+    try {
+      const res = await fetch(`/api/orders/${orderId}/reget`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Re-get failed", "error");
+        return;
+      }
+      const formatted = formatPhoneWithCountryCode(
+        data.order.phoneNumber,
+        data.order.countryCode,
+        data.order.countryName
+      );
+      showToast(`Number re-assigned: ${formatted || data.order.phoneNumber}`, "success");
+      handleOrderPurchased(
+        data.order,
+        typeof data.balance === "number" ? data.balance : undefined
+      );
+    } catch {
+      showToast("Failed to re-get number", "error");
+    } finally {
+      setActingOrderId(null);
+    }
+  }
+
   async function handleRepeatOrder(serviceCode: string, countryCode: string) {
+    const svc = services.find((s) => s.code === serviceCode);
+    setOrderPopup({
+      open: true,
+      pending: {
+        serviceCode,
+        serviceName: svc?.name || serviceCode.toUpperCase(),
+        countryCode,
+        countryName: countryCode === "any" ? "Any Country" : `Country #${countryCode}`,
+        price: svc?.price,
+      },
+      orderId: null,
+    });
     const res = await fetch("/api/orders/buy", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -313,19 +515,18 @@ export function DashboardClient() {
     });
     const data = await res.json();
     if (!res.ok) {
+      handleBuyFailed();
       showToast(data.error || "Repeat order failed", "error");
       return;
     }
-    if (user?.soundOnNumber) playNotificationBeep("number");
     const formatted = formatPhoneWithCountryCode(
       data.order.phoneNumber,
       data.order.countryCode,
       data.order.countryName
     );
     showToast(`Number assigned: ${formatted || data.order.phoneNumber}`, "success");
+    handleOrderPurchased(data.order, typeof data.balance === "number" ? data.balance : undefined);
     setTab("service");
-    loadOrders(false);
-    loadMe();
   }
 
   if (loadingInit || !user || !config) {
@@ -734,15 +935,15 @@ export function DashboardClient() {
               selectedService={selectedService}
               onSelectService={setSelectedService}
               activeOrders={activeOrders}
-              onOrderPurchased={() => {
-                if (user.soundOnNumber) playNotificationBeep("number");
-                loadOrders(false);
-                loadMe();
-              }}
-              onOrderUpdated={() => {
-                loadOrders(false);
-                loadMe();
-              }}
+              actingOrderId={actingOrderId}
+              onBuyStart={handleBuyStart}
+              onBuyFailed={handleBuyFailed}
+              onOrderPurchased={handleOrderPurchased}
+              onOrderAction={handleOrderAction}
+              onOrderReget={handleReget}
+              onOpenOrderPopup={(id) =>
+                setOrderPopup({ open: true, pending: null, orderId: id })
+              }
               onViewAllOrders={() => setTab("orders")}
               onRefreshCatalog={() => loadCatalog(true)}
               loadingCatalog={loadingCatalog}
@@ -962,6 +1163,19 @@ export function DashboardClient() {
           soundOnCode={user.soundOnCode}
           soundOnNumber={user.soundOnNumber}
           onChange={handleSoundToggle}
+        />
+      )}
+
+      {orderPopup.open && (
+        <OrderModal
+          open={orderPopup.open}
+          pending={orderPopup.pending}
+          order={popupOrder}
+          currency={user.currency}
+          actingOrderId={actingOrderId}
+          onClose={() => setOrderPopup({ open: false, pending: null, orderId: null })}
+          onAction={handleOrderAction}
+          onReget={handleReget}
         />
       )}
     </div>

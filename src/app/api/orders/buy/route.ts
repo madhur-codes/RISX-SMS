@@ -38,7 +38,10 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json({ order: result.order }, { status: 201 });
+    return NextResponse.json(
+      { order: result.order, balance: result.balance },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("Buy number error:", err);
     return NextResponse.json({ error: "Failed to purchase number" }, { status: 500 });
